@@ -164,14 +164,14 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               key={item.id}
               type="button"
               onClick={() => handleNav(item.id)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 text-[13.5px] font-medium rounded-lg transition-all whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0066CC] ${
+              className={`group w-full flex items-center gap-3 px-3 py-2.5 text-[13.5px] font-medium rounded-lg transition-all duration-200 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0066CC] ${
                 active
-                  ? 'bg-[#EBF4FF] text-[#0052A3] shadow-[inset_0_0_0_1px_rgba(0,102,204,0.14)]'
-                  : 'text-slate-600 hover:bg-[#F4F7FB] hover:text-[#0B1E3D]'
+                  ? 'bg-[#EBF4FF] text-[#0052A3] shadow-[inset_0_0_0_1px_rgba(0,102,204,0.14)] translate-x-0.5'
+                  : 'text-slate-600 hover:bg-[#F4F7FB] hover:text-[#0B1E3D] hover:translate-x-0.5'
               }`}
             >
               <Icon
-                className={`h-[18px] w-[18px] shrink-0 transition-colors ${
+                className={`h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover:scale-110 ${
                   active ? 'text-[#0066CC]' : 'text-slate-400'
                 }`}
               />
@@ -288,7 +288,9 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                 {activeAlerts.length > 0 && (
                   <span
                     className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold text-white flex items-center justify-center ring-2 ring-white ${
-                      criticalCount > 0 ? 'bg-[#DC2626]' : 'bg-[#D97706]'
+                      criticalCount > 0
+                        ? 'bg-[#DC2626] fp-bell-pulse-critical'
+                        : 'bg-[#D97706] fp-bell-pulse-warning'
                     }`}
                   >
                     {activeAlerts.length}
@@ -297,7 +299,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               </button>
 
               {alertsOpen && (
-                <div className="fixed left-3 right-3 top-[68px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[390px] sm:max-w-[90vw] bg-white border border-[#DCE4EF] rounded-xl shadow-[0_14px_38px_rgba(11,30,61,0.14)] z-50 overflow-hidden">
+                <div className="fp-anim-scale fixed left-3 right-3 top-[68px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[390px] sm:max-w-[90vw] bg-white border border-[#DCE4EF] rounded-xl shadow-[0_14px_38px_rgba(11,30,61,0.14)] z-50 overflow-hidden">
                   <div className="px-4 py-3 border-b border-[#EDF1F7] bg-[#F8FAFD] flex items-center justify-between gap-2">
                     <div>
                       <div className="text-xs font-bold text-[#0B1E3D]">Action Alerts</div>
@@ -392,7 +394,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               <button
                 type="button"
                 onClick={() => handleNav('network')}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0052A3] bg-[#EBF4FF] border border-[#BFDBFE] rounded-lg hover:bg-[#DBEAFE] transition-colors whitespace-nowrap"
+                className="fp-btn hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0052A3] bg-[#EBF4FF] border border-[#BFDBFE] rounded-lg hover:bg-[#DBEAFE] whitespace-nowrap"
               >
                 <MapIcon className="h-3.5 w-3.5" />
                 <span>Live Map</span>
@@ -401,7 +403,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
             <button
               type="button"
               onClick={onExportAllocation}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#0B1E3D] bg-white border border-[#CBD5E1] rounded-lg hover:bg-[#F8FAFC] hover:border-[#94A3B8] transition-colors whitespace-nowrap"
+              className="fp-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#0B1E3D] bg-white border border-[#CBD5E1] rounded-lg hover:bg-[#F8FAFC] hover:border-[#94A3B8] whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5 text-slate-500" />
               <span>Export CSV</span>
@@ -412,8 +414,9 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
         <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 lg:py-8 max-w-[1320px] w-full mx-auto space-y-5">
           {topAlert && (
             <div
+              key={topAlert.id}
               role="alert"
-              className={`rounded-xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_1px_2px_rgba(11,30,61,0.04)] ${
+              className={`fp-anim-left rounded-xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_1px_2px_rgba(11,30,61,0.04)] ${
                 topAlert.severity === 'critical'
                   ? 'bg-[#FEF2F2] border-[#FECACA] text-[#7F1D1D]'
                   : 'bg-[#FFFBEB] border-[#FDE68A] text-[#78350F]'
@@ -473,7 +476,9 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               </div>
             </div>
           )}
-          {children}
+          <div key={activeScreen} className="fp-anim-up">
+            {children}
+          </div>
         </main>
       </div>
 
@@ -483,7 +488,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
           key={toast.id}
           role={toast.severity === 'critical' ? 'alert' : 'status'}
           aria-live={toast.severity === 'critical' ? 'assertive' : 'polite'}
-          className={`fixed bottom-5 right-5 z-[60] w-[calc(100vw-2.5rem)] max-w-sm rounded-xl border bg-white p-4 shadow-[0_14px_38px_rgba(11,30,61,0.18)] flex items-start gap-3 ${
+          className={`fp-anim-toast fixed bottom-5 right-5 z-[60] w-[calc(100vw-2.5rem)] max-w-sm rounded-xl border bg-white p-4 shadow-[0_14px_38px_rgba(11,30,61,0.18)] flex items-start gap-3 ${
             toast.severity === 'critical'
               ? 'border-[#FECACA]'
               : toast.severity === 'warning'

@@ -98,7 +98,7 @@ export const OptimizerScreen: React.FC<OptimizerScreenProps> = ({
       </div>
 
       {/* Fleet Summary Card */}
-      <section className="fp-card overflow-hidden">
+      <section className="fp-card fp-anim-up fp-delay-1 overflow-hidden">
         <div className="px-6 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-[#EDF1F7]">
           <div>
             <div className="text-xs font-medium text-slate-500">
@@ -117,7 +117,7 @@ export const OptimizerScreen: React.FC<OptimizerScreenProps> = ({
                 setMode('baseline');
                 setBusCounts(baseCounts);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0B1E3D] bg-white border border-[#CBD5E1] rounded-lg hover:bg-[#F8FAFC] transition-colors"
+              className="fp-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0B1E3D] bg-white border border-[#CBD5E1] rounded-lg hover:bg-[#F8FAFC]"
             >
               <RotateCcw className="h-3.5 w-3.5 text-slate-500" />
               <span>Load Current</span>
@@ -128,7 +128,7 @@ export const OptimizerScreen: React.FC<OptimizerScreenProps> = ({
                 setMode('optimized');
                 setBusCounts(optCounts);
               }}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[#0066CC] rounded-lg hover:bg-[#0052A3] shadow-xs transition-colors"
+              className="fp-btn px-4 py-2 text-xs font-semibold text-white bg-[#0066CC] rounded-lg hover:bg-[#0052A3] shadow-xs"
             >
               Apply Suggested
             </button>
@@ -154,7 +154,7 @@ export const OptimizerScreen: React.FC<OptimizerScreenProps> = ({
       </section>
 
       {/* Route Controls Table */}
-      <section className="fp-card overflow-hidden">
+      <section className="fp-card fp-anim-up fp-delay-2 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm border-collapse">
             <thead>
@@ -176,7 +176,7 @@ export const OptimizerScreen: React.FC<OptimizerScreenProps> = ({
                 const barColor = isCrowd ? 'bg-[#DC2626]' : isBusy ? 'bg-[#D97706]' : 'bg-[#16A34A]';
                 const textColor = isCrowd ? 'text-[#B91C1C]' : isBusy ? 'text-[#B45309]' : 'text-[#15803D]';
                 return (
-                  <tr key={r.id} className="hover:bg-[#F8FAFD] transition-colors">
+                  <tr key={r.id} className="fp-row-hover">
                     <td className="py-3 px-6 whitespace-nowrap">
                       <div className="flex items-center gap-2.5">
                         <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ backgroundColor: r.color }} />
@@ -228,7 +228,10 @@ export const OptimizerScreen: React.FC<OptimizerScreenProps> = ({
                       ) : (
                         <div className="flex items-center gap-2.5">
                           <div className="w-24 h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                            <div className={`h-full rounded-full ${barColor}`} style={{ width: `${Math.min(100, sim.loadFactorPct)}%` }} />
+                            <div
+                              className={`fp-bar-grow h-full rounded-full transition-all duration-500 ${barColor}`}
+                              style={{ width: `${Math.min(100, sim.loadFactorPct)}%` }}
+                            />
                           </div>
                           <span className={`text-xs font-mono font-medium ${textColor}`}>{sim.loadFactorPct}%</span>
                         </div>
@@ -243,7 +246,7 @@ export const OptimizerScreen: React.FC<OptimizerScreenProps> = ({
       </section>
 
       {/* Plain-English Reasons */}
-      <section className="space-y-3">
+      <section className="fp-anim-up fp-delay-3 space-y-3">
         <h3 className="font-display text-base font-bold text-[#0B1E3D]">Notes on suggested changes</h3>
         <div className="fp-card divide-y divide-[#EDF1F7]">
           {activeRecs.length === 0 ? (

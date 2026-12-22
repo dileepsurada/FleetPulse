@@ -493,14 +493,15 @@ export const ManageNetworkScreen: React.FC<ManageNetworkScreenProps> = ({
             </div>
 
             <div className="grid grid-cols-1 gap-3">
-              {routes.map((route) => {
+              {routes.map((route, idx) => {
                 const isEditing = editingRouteId === route.id && !isNewRoute;
                 return (
                   <div
                     key={route.id}
-                    className={`fp-card p-5 transition-all ${
+                    className={`fp-card fp-card-hover fp-anim-left p-5 ${
                       isEditing ? 'ring-2 ring-[#0066CC]/35 border-[#93C5FD]' : ''
                     }`}
+                    style={{ animationDelay: `${Math.min(idx * 55, 330)}ms` }}
                   >
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                       <div className="min-w-0 space-y-1.5">

@@ -131,23 +131,53 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Crisp white brand welcome card featuring the FleetPulse logo seamlessly */}
-      <section className="fp-card px-6 py-6 sm:px-8 sm:py-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 overflow-hidden relative">
-        <div className="space-y-2.5 max-w-2xl z-10">
-          <div className="text-xs font-semibold text-[#0066CC] tracking-wide uppercase">
-            Visakhapatnam Metro · {forecast.targetDateLabel} ({forecast.targetIsWeekend ? 'Weekend' : 'Weekday'})
+      {/* Crisp white brand hero card: new logo on left, date/day + refreshed copy on right, left-to-right motion */}
+      <section className="fp-card fp-hero-sweep px-6 py-7 sm:px-9 sm:py-8 flex flex-col md:flex-row items-center gap-6 sm:gap-9 overflow-hidden relative bg-white">
+        {/* Subtle atmospheric transit arc tint on the left edge */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-16 -top-16 h-64 w-64 rounded-full bg-gradient-to-br from-[#EBF4FF] via-[#F0F9FF] to-transparent opacity-80"
+        />
+
+        {/* Left side: New full FleetPulse logo sliding in left-to-right */}
+        <div className="relative z-10 shrink-0 fp-anim-left">
+          <div className="fp-logo-float flex items-center justify-center rounded-xl p-1">
+            <img
+              src="/assets/aistudio/logo_0a3983f5.png"
+              alt="FleetPulse — Feel the Demand. Move the Fleet."
+              className="h-32 sm:h-36 lg:h-40 w-auto object-contain select-none mix-blend-multiply drop-shadow-[0_4px_14px_rgba(0,102,204,0.08)]"
+            />
           </div>
-          <h2 className="font-display text-2xl sm:text-[28px] font-bold tracking-tight text-[#0B1E3D] leading-tight">
-            Smart bus planning for every corridor.
+        </div>
+
+        {/* Crisp subtle divider on desktop */}
+        <div
+          aria-hidden="true"
+          className="hidden md:block relative z-10 w-px self-stretch my-2 bg-gradient-to-b from-transparent via-[#CBD5E1] to-transparent fp-anim-left fp-delay-1"
+        />
+
+        {/* Right side: Kept date & day + refreshed FleetPulse headline & actions sweeping left-to-right */}
+        <div className="relative z-10 flex-1 min-w-0 text-center md:text-left space-y-3">
+          <div className="fp-anim-left fp-delay-1 inline-flex items-center gap-2 text-xs font-semibold text-[#0066CC] tracking-wide uppercase">
+            <span className="h-2 w-2 rounded-full bg-[#0066CC] fp-dot-live" />
+            <span>
+              {forecast.targetDateLabel} ({forecast.targetIsWeekend ? 'Weekend' : 'Weekday'})
+            </span>
+          </div>
+
+          <h2 className="fp-anim-left fp-delay-2 font-display text-2xl sm:text-[28px] lg:text-[31px] font-bold tracking-tight text-[#0B1E3D] leading-tight">
+            Anticipate rider peaks. Dispatch buses where they count.
           </h2>
-          <p className="text-sm text-slate-600 leading-relaxed max-w-xl">
-            FleetPulse forecasts passenger demand across {activeRoutes} active Vizag routes and shows where moving buses cuts crowding and wait times right away.
+
+          <p className="fp-anim-left fp-delay-3 text-sm text-slate-600 leading-relaxed max-w-2xl mx-auto md:mx-0">
+            Track live passenger flow across {activeRoutes} active city corridors, spot crowding before queues build, and move buses confidently throughout the day.
           </p>
-          <div className="flex flex-wrap items-center gap-2.5 pt-2">
+
+          <div className="fp-anim-left fp-delay-4 flex flex-wrap items-center justify-center md:justify-start gap-2.5 pt-1.5">
             <button
               type="button"
               onClick={() => onNavigate('network')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#0066CC] rounded-lg hover:bg-[#0052A3] shadow-xs transition-colors"
+              className="fp-btn inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#0066CC] rounded-lg hover:bg-[#0052A3] shadow-xs"
             >
               <MapPin className="h-3.5 w-3.5" />
               <span>Open Route Map</span>
@@ -155,26 +185,18 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('simulator')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#0B1E3D] bg-white border border-[#CBD5E1] rounded-lg hover:bg-[#F8FAFC] hover:border-[#94A3B8] transition-colors"
+              className="fp-btn inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#0B1E3D] bg-white border border-[#CBD5E1] rounded-lg hover:bg-[#F8FAFC] hover:border-[#94A3B8]"
             >
               <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500" />
               <span>Try What-If Simulator</span>
             </button>
           </div>
         </div>
-
-        <div className="hidden md:flex items-center justify-end shrink-0 z-10">
-          <img
-            src="/assets/aistudio/only_logo_221b446f.png"
-            alt="FleetPulse bus demand forecasting emblem"
-            className="h-32 lg:h-36 w-auto object-contain select-none"
-          />
-        </div>
       </section>
 
-      {/* 4 Spacious KPI Cards with Clear Icon Anchors */}
+      {/* 4 Spacious KPI Cards with Staggered Entrance & Hover Lift */}
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="fp-card fp-card-hover p-5 flex items-start justify-between gap-3">
+        <div className="fp-card fp-card-hover fp-anim-up fp-delay-1 p-5 flex items-start justify-between gap-3">
           <div>
             <div className="text-xs font-medium text-slate-500">Available buses</div>
             <div className="mt-1.5 font-mono tabular-nums text-[26px] font-bold text-[#0B1E3D] leading-none">
@@ -184,12 +206,12 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
               {activeRoutes} of {routes.length} corridors open
             </div>
           </div>
-          <span className="h-10 w-10 rounded-full bg-[#EBF4FF] text-[#0066CC] inline-flex items-center justify-center shrink-0">
+          <span className="fp-icon-pop h-10 w-10 rounded-full bg-[#EBF4FF] text-[#0066CC] inline-flex items-center justify-center shrink-0">
             <Bus className="h-5 w-5" />
           </span>
         </div>
 
-        <div className="fp-card fp-card-hover p-5 flex items-start justify-between gap-3">
+        <div className="fp-card fp-card-hover fp-anim-up fp-delay-2 p-5 flex items-start justify-between gap-3">
           <div>
             <div className="text-xs font-medium text-slate-500">Expected passengers</div>
             <div className="mt-1.5 font-mono tabular-nums text-[26px] font-bold text-[#0B1E3D] leading-none">
@@ -199,12 +221,12 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
               {scenario.busCapacity} seats per bus
             </div>
           </div>
-          <span className="h-10 w-10 rounded-full bg-[#E0F2FE] text-[#0284C7] inline-flex items-center justify-center shrink-0">
+          <span className="fp-icon-pop h-10 w-10 rounded-full bg-[#E0F2FE] text-[#0284C7] inline-flex items-center justify-center shrink-0">
             <Users className="h-5 w-5" />
           </span>
         </div>
 
-        <div className="fp-card fp-card-hover p-5 flex items-start justify-between gap-3">
+        <div className="fp-card fp-card-hover fp-anim-up fp-delay-3 p-5 flex items-start justify-between gap-3">
           <div>
             <div className="text-xs font-medium text-slate-500">Average waiting time</div>
             <div className="mt-1.5 font-mono tabular-nums text-[26px] font-bold text-[#0B1E3D] leading-none">
@@ -216,7 +238,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
             </div>
           </div>
           <span
-            className={`h-10 w-10 rounded-full inline-flex items-center justify-center shrink-0 ${
+            className={`fp-icon-pop h-10 w-10 rounded-full inline-flex items-center justify-center shrink-0 ${
               waitChange <= 0 ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#FEF3C7] text-[#B45309]'
             }`}
           >
@@ -224,7 +246,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
           </span>
         </div>
 
-        <div className="fp-card fp-card-hover p-5 flex items-start justify-between gap-3">
+        <div className="fp-card fp-card-hover fp-anim-up fp-delay-4 p-5 flex items-start justify-between gap-3">
           <div>
             <div className="text-xs font-medium text-slate-500">Unable to board</div>
             <div className="mt-1.5 font-mono tabular-nums text-[26px] font-bold text-[#0B1E3D] leading-none">
@@ -235,7 +257,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
             </div>
           </div>
           <span
-            className={`h-10 w-10 rounded-full inline-flex items-center justify-center shrink-0 ${
+            className={`fp-icon-pop h-10 w-10 rounded-full inline-flex items-center justify-center shrink-0 ${
               unmetChange <= 0 ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#FEE2E2] text-[#B91C1C]'
             }`}
           >
@@ -284,7 +306,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
 
       {/* Main Chart & Suggested Transfers */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
-        <section className="xl:col-span-8 fp-card p-6 flex flex-col">
+        <section className="xl:col-span-8 fp-card fp-card-hover fp-anim-up fp-delay-3 p-6 flex flex-col">
           <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
             <div>
               <h3 className="font-display text-base font-bold text-[#0B1E3D]">
@@ -351,7 +373,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
           </div>
         </section>
 
-        <section className="xl:col-span-4 fp-card p-6 flex flex-col justify-between gap-4">
+        <section className="xl:col-span-4 fp-card fp-card-hover fp-anim-up fp-delay-4 p-6 flex flex-col justify-between gap-4">
           <div className="space-y-4">
             <div>
               <h3 className="font-display text-base font-bold text-[#0B1E3D]">
@@ -371,8 +393,9 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
                   const toR = routeMap[tr.to];
                   return (
                     <div
-                      key={i}
-                      className="rounded-lg bg-[#F6F9FC] border border-[#E6ECF4] px-3.5 py-3 flex items-center justify-between gap-2 text-xs"
+                      key={`${selectedWindow}-${tr.from}-${tr.to}-${i}`}
+                      className="fp-anim-left rounded-lg bg-[#F6F9FC] border border-[#E6ECF4] hover:border-[#BFDBFE] hover:bg-[#EBF4FF]/50 transition-colors px-3.5 py-3 flex items-center justify-between gap-2 text-xs"
+                      style={{ animationDelay: `${i * 70}ms` }}
                     >
                       <div className="flex items-center gap-2 font-semibold text-[#0B1E3D]">
                         <span className="inline-flex items-center gap-1.5">
@@ -398,7 +421,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('optimizer')}
-            className="w-full py-2.5 text-xs font-semibold text-[#0052A3] bg-[#EBF4FF] rounded-lg hover:bg-[#DBEAFE] transition-colors"
+            className="fp-btn w-full py-2.5 text-xs font-semibold text-[#0052A3] bg-[#EBF4FF] rounded-lg hover:bg-[#DBEAFE]"
           >
             Open Fleet Optimizer
           </button>
@@ -406,7 +429,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
       </div>
 
       {/* Corridor Status Table */}
-      <section className="fp-card overflow-hidden">
+      <section className="fp-card fp-anim-up fp-delay-5 overflow-hidden">
         <div className="px-6 py-4 border-b border-[#EDF1F7] flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-display text-base font-bold text-[#0B1E3D]">
@@ -460,7 +483,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
                     onClick={() =>
                       onSelectRouteOnMap ? onSelectRouteOnMap(route.id) : onNavigate('network')
                     }
-                    className="hover:bg-[#F5F9FF] cursor-pointer transition-colors"
+                    className="fp-row-hover cursor-pointer"
                   >
                     <td className="py-3.5 px-6">
                       <div className="flex items-start gap-2.5">
@@ -499,7 +522,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
                         <div className="flex items-center gap-3">
                           <div className="w-24 h-2 bg-slate-200/80 rounded-full overflow-hidden">
                             <div
-                              className={`h-full rounded-full transition-all duration-300 ${dotColor}`}
+                              className={`fp-bar-grow h-full rounded-full transition-all duration-500 ${dotColor}`}
                               style={{ width: `${Math.min(100, opt.loadFactorPct)}%` }}
                             />
                           </div>

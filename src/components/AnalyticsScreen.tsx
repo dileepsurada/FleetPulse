@@ -108,7 +108,7 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0B1E3D] bg-white border border-[#CBD5E1] rounded-lg hover:bg-[#F8FAFC] self-start sm:self-auto transition-colors"
+          className="fp-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0B1E3D] bg-white border border-[#CBD5E1] rounded-lg hover:bg-[#F8FAFC] self-start sm:self-auto"
         >
           <Printer className="h-3.5 w-3.5 text-slate-500" />
           <span>Print summary</span>
@@ -116,26 +116,26 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
       </div>
 
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="fp-card fp-card-hover p-5">
+        <div className="fp-card fp-card-hover fp-anim-up fp-delay-1 p-5">
           <div className="text-xs font-medium text-slate-500">Waiting time</div>
           <div className="mt-1.5 font-mono tabular-nums text-[26px] font-bold text-[#0B1E3D] leading-tight">{optimized.avgWaitMin} min</div>
           <div className={`text-xs font-semibold mt-1.5 ${waitDeltaColor}`}>
             Was {baseline.avgWaitMin} min ({comparison.waitTimeDeltaPct > 0 ? '+' : ''}{comparison.waitTimeDeltaPct}%)
           </div>
         </div>
-        <div className="fp-card fp-card-hover p-5">
+        <div className="fp-card fp-card-hover fp-anim-up fp-delay-2 p-5">
           <div className="text-xs font-medium text-slate-500">Unable to board</div>
           <div className="mt-1.5 font-mono tabular-nums text-[26px] font-bold text-[#0B1E3D] leading-tight">{optimized.totalUnmet.toLocaleString()}</div>
           <div className={`text-xs font-semibold mt-1.5 ${unmetDeltaColor}`}>
             Was {baseline.totalUnmet.toLocaleString()} ({comparison.unmetDeltaPct > 0 ? '+' : ''}{comparison.unmetDeltaPct}%)
           </div>
         </div>
-        <div className="fp-card fp-card-hover p-5">
+        <div className="fp-card fp-card-hover fp-anim-up fp-delay-3 p-5">
           <div className="text-xs font-medium text-slate-500">Bus usage</div>
           <div className="mt-1.5 font-mono tabular-nums text-[26px] font-bold text-[#0B1E3D] leading-tight">{optimized.capacityUtilizationPct}%</div>
           <div className="text-xs text-slate-500 mt-1.5">Was {baseline.capacityUtilizationPct}%</div>
         </div>
-        <div className="fp-card fp-card-hover p-5">
+        <div className="fp-card fp-card-hover fp-anim-up fp-delay-4 p-5">
           <div className="text-xs font-medium text-slate-500">Estimated cost</div>
           <div className="mt-1.5 font-mono tabular-nums text-[26px] font-bold text-[#0B1E3D] leading-tight">{formatINR(optimized.totalOperatingCost)}</div>
           <div className="text-xs text-slate-500 mt-1.5">
@@ -145,10 +145,10 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
       </section>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <section className="fp-card p-6 space-y-4">
+        <section className="fp-card fp-card-hover fp-anim-up fp-delay-3 p-6 space-y-4">
           <h3 className="font-display text-base font-bold text-[#0B1E3D]">Waiting time (minutes)</h3>
-          <div className="h-[250px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="h-[250px] min-h-[250px] w-full">
+            <ResponsiveContainer width="100%" height={250} minWidth={0} minHeight={230}>
               <BarChart data={waitData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barGap={8}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF4" vertical={false} />
                 <XAxis dataKey="time" tick={{ fill: '#334155', fontSize: 12, fontWeight: 500 }} axisLine={{ stroke: '#CBD5E1' }} tickLine={false} />
@@ -162,10 +162,10 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
           </div>
         </section>
 
-        <section className="fp-card p-6 space-y-4">
+        <section className="fp-card fp-card-hover fp-anim-up fp-delay-4 p-6 space-y-4">
           <h3 className="font-display text-base font-bold text-[#0B1E3D]">Passengers unable to board</h3>
-          <div className="h-[250px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="h-[250px] min-h-[250px] w-full">
+            <ResponsiveContainer width="100%" height={250} minWidth={0} minHeight={230}>
               <BarChart data={unmetData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }} barGap={8}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF4" vertical={false} />
                 <XAxis dataKey="time" tick={{ fill: '#334155', fontSize: 12, fontWeight: 500 }} axisLine={{ stroke: '#CBD5E1' }} tickLine={false} />
@@ -180,7 +180,7 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
         </section>
       </div>
 
-      <section className="fp-card overflow-hidden">
+      <section className="fp-card fp-anim-up fp-delay-5 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm border-collapse">
             <thead>

@@ -185,7 +185,7 @@ export const ForecastScreen: React.FC<ForecastScreenProps> = ({
 
       {/* Clean Model Comparison Strip */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {models.map((mKey) => {
+        {models.map((mKey, idx) => {
           const m = forecast.metricsByModel[mKey];
           const isSelected = selectedModel === mKey;
           const isBest = forecast.bestModel === mKey;
@@ -194,7 +194,7 @@ export const ForecastScreen: React.FC<ForecastScreenProps> = ({
               key={mKey}
               type="button"
               onClick={() => onSelectModel(mKey)}
-              className={`text-left rounded-xl p-5 border transition-all ${
+              className={`fp-card-hover fp-anim-up fp-delay-${idx + 1} text-left rounded-xl p-5 border ${
                 isSelected
                   ? 'bg-[#EBF4FF] border-[#93C5FD] shadow-xs'
                   : 'bg-white border-[#E2E8F0] hover:border-[#CBD7E6] shadow-[0_1px_2px_rgba(11,30,61,0.04)]'
@@ -217,7 +217,7 @@ export const ForecastScreen: React.FC<ForecastScreenProps> = ({
       </section>
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
-        <section className="xl:col-span-5 fp-card p-6 space-y-4">
+        <section className="xl:col-span-5 fp-card fp-card-hover fp-anim-up fp-delay-3 p-6 space-y-4">
           <div>
             <h3 className="font-display text-base font-bold text-[#0B1E3D]">
               Expected demand by route &amp; time
@@ -250,7 +250,7 @@ export const ForecastScreen: React.FC<ForecastScreenProps> = ({
                       return (
                         <td
                           key={tw.id}
-                          className={`rounded-sm py-3 px-2 text-center font-mono tabular-nums font-medium ${getHeatClass(val)}`}
+                          className={`rounded-sm py-3 px-2 text-center font-mono tabular-nums font-medium transition-transform duration-150 hover:scale-[1.04] ${getHeatClass(val)}`}
                         >
                           {val.toLocaleString()}
                         </td>
@@ -263,7 +263,7 @@ export const ForecastScreen: React.FC<ForecastScreenProps> = ({
           </div>
         </section>
 
-        <section className="xl:col-span-7 fp-card p-6 space-y-4">
+        <section className="xl:col-span-7 fp-card fp-card-hover fp-anim-up fp-delay-4 p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h3 className="font-display text-base font-bold text-[#0B1E3D]">

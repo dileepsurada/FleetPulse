@@ -558,13 +558,13 @@ export const NetworkScreen: React.FC<NetworkScreenProps> = ({
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
-        <div className="xl:col-span-8 fp-card overflow-hidden flex flex-col">
+        <div className="xl:col-span-8 fp-card fp-anim-up fp-delay-1 overflow-hidden flex flex-col">
           <div className="px-4 py-3 border-b border-[#EDF1F7] bg-[#F8FAFD] flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setIsPlaying((p) => !p)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0B1E3D] bg-white border border-[#CBD5E1] rounded-lg hover:bg-[#F3F6FA] transition-colors"
+                className="fp-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0B1E3D] bg-white border border-[#CBD5E1] rounded-lg hover:bg-[#F3F6FA]"
               >
                 {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                 <span>{isPlaying ? 'Pause buses' : 'Play buses'}</span>
@@ -572,7 +572,7 @@ export const NetworkScreen: React.FC<NetworkScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setFitTrigger((n) => n + 1)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#0B1E3D] bg-white border border-[#CBD5E1] rounded-lg hover:bg-[#F3F6FA] transition-colors"
+                className="fp-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#0B1E3D] bg-white border border-[#CBD5E1] rounded-lg hover:bg-[#F3F6FA]"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
                 <span>Fit routes</span>
@@ -704,7 +704,7 @@ export const NetworkScreen: React.FC<NetworkScreenProps> = ({
         </div>
 
         <div className="xl:col-span-4 flex flex-col gap-4">
-          <section className="fp-card p-5 space-y-2">
+          <section className="fp-card fp-anim-up fp-delay-2 p-5 space-y-2">
             <h3 className="font-display text-sm font-bold text-[#0B1E3D]">Routes</h3>
             <div className="divide-y divide-[#EDF1F7]">
               {routes.map((r) => {

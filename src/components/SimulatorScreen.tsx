@@ -118,7 +118,7 @@ export const SimulatorScreen: React.FC<SimulatorScreenProps> = ({
           <button
             type="button"
             onClick={() => onUpdateScenario(DEFAULT_SCENARIO)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0B1E3D] bg-white border border-[#CBD5E1] rounded-lg hover:bg-[#F8FAFC] transition-colors"
+            className="fp-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0B1E3D] bg-white border border-[#CBD5E1] rounded-lg hover:bg-[#F8FAFC]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Reset</span>
@@ -126,7 +126,7 @@ export const SimulatorScreen: React.FC<SimulatorScreenProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('network')}
-            className="px-4 py-2 text-xs font-semibold text-white bg-[#0066CC] rounded-lg hover:bg-[#0052A3] shadow-xs transition-colors"
+            className="fp-btn px-4 py-2 text-xs font-semibold text-white bg-[#0066CC] rounded-lg hover:bg-[#0052A3] shadow-xs"
           >
             See on map
           </button>
@@ -135,14 +135,14 @@ export const SimulatorScreen: React.FC<SimulatorScreenProps> = ({
 
       {/* Presets strip */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {PRESETS.map((p) => {
+        {PRESETS.map((p, idx) => {
           const isActive = scenario.name.toLowerCase() === p.label.toLowerCase();
           return (
             <button
               key={p.label}
               type="button"
               onClick={() => onUpdateScenario({ ...scenario, ...p.patch })}
-              className={`text-left px-5 py-4 rounded-xl border transition-all ${
+              className={`fp-card-hover fp-anim-up fp-delay-${idx + 1} text-left px-5 py-4 rounded-xl border ${
                 isActive
                   ? 'bg-[#EBF4FF] border-[#93C5FD] shadow-xs'
                   : 'bg-white border-[#E2E8F0] hover:border-[#CBD7E6] shadow-[0_1px_2px_rgba(11,30,61,0.04)]'
@@ -152,7 +152,7 @@ export const SimulatorScreen: React.FC<SimulatorScreenProps> = ({
                 <span className={`text-sm font-bold ${isActive ? 'text-[#0052A3]' : 'text-[#0B1E3D]'}`}>
                   {p.label}
                 </span>
-                {isActive && <span className="w-2 h-2 rounded-full bg-[#0066CC] shrink-0" />}
+                {isActive && <span className="w-2 h-2 rounded-full bg-[#0066CC] fp-dot-live shrink-0" />}
               </div>
               <div className="text-xs text-slate-500 mt-1">{p.desc}</div>
             </button>
@@ -162,7 +162,7 @@ export const SimulatorScreen: React.FC<SimulatorScreenProps> = ({
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Controls */}
-        <section className="xl:col-span-7 fp-card p-6 space-y-6">
+        <section className="xl:col-span-7 fp-card fp-anim-up fp-delay-3 p-6 space-y-6">
           <div className="space-y-4">
             <div className="space-y-1.5">
               <div className="flex justify-between text-sm">
