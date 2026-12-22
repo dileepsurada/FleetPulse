@@ -24,7 +24,8 @@ import {
 } from '../data/networkData';
 import { BusRoute, BusStop, ScreenId } from '../types/transit';
 
-const GOOGLE_MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) ?? '';
+const GOOGLE_MAPS_API_KEY =
+  (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_GOOGLE_MAPS_API_KEY ?? '';
 const VIZAG_CENTER: google.maps.LatLngLiteral = { lat: 17.735, lng: 83.29 };
 
 const ROUTE_COLORS = [

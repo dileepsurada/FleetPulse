@@ -21,6 +21,7 @@ import {
   Users,
 } from 'lucide-react';
 import { TIME_WINDOWS } from '../data/networkData';
+import { formatINR } from '../lib/currency';
 import {
   BusRoute,
   ComparisonResult,
@@ -36,6 +37,7 @@ interface OverviewScreenProps {
   forecast: ForecastOutput;
   comparison: ComparisonResult;
   onNavigate: (screen: ScreenId) => void;
+  onSelectRouteOnMap?: (routeId: string) => void;
 }
 
 export const OverviewScreen: React.FC<OverviewScreenProps> = ({
@@ -44,6 +46,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
   forecast,
   comparison,
   onNavigate,
+  onSelectRouteOnMap,
 }) => {
   const routeMap = useMemo(() => {
     const map: Record<string, BusRoute> = {};
@@ -299,36 +302,52 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
               Adjust manually →
             </button>
           </div>
-          <div className="h-[270px] w-full flex-1">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barGap={8}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF4" vertical={false} />
-                <XAxis
-                  dataKey="route"
-                  tick={{ fill: '#334155', fontSize: 12, fontWeight: 600 }}
-                  axisLine={{ stroke: '#CBD5E1' }}
-                  tickLine={false}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  tick={{ fill: '#64748B', fontSize: 12 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  cursor={{ fill: '#F3F6FA' }}
-                  contentStyle={{
-                    borderRadius: 10,
-                    border: '1px solid #CBD5E1',
-                    fontSize: 12,
-                    boxShadow: '0 6px 18px rgba(11,30,61,0.08)',
-                  }}
-                />
-                <Legend wrapperStyle={{ fontSize: 12, paddingTop: 12 }} />
-                <Bar dataKey="Current" fill="#CBD5E1" radius={[5, 5, 0, 0]} maxBarSize={40} />
-                <Bar dataKey="Suggested" fill="#0066CC" radius={[5, 5, 0, 0]} maxBarSize={40} />
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="h-[280px] min-h-[280px] w-full">
+            {chartData.length === 0 ? (
+              <div className="h-full w-full flex flex-col items-center justify-center rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFD] px-6 text-center">
+                <p className="text-sm font-semibold text-[#0B1E3D]">No routes configured</p>
+                <p className="text-xs text-slate-500 mt-1">
+                  Add a bus route in Manage Routes to see fleet recommendations.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('manage')}
+                  className="mt-3 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#0066CC] rounded-lg hover:bg-[#0052A3] transition-colors"
+                >
+                  Open Manage Routes
+                </button>
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height={280} minWidth={0} minHeight={260}>
+                <BarChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barGap={8}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF4" vertical={false} />
+                  <XAxis
+                    dataKey="route"
+                    tick={{ fill: '#334155', fontSize: 12, fontWeight: 600 }}
+                    axisLine={{ stroke: '#CBD5E1' }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    tick={{ fill: '#64748B', fontSize: 12 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    cursor={{ fill: '#F3F6FA' }}
+                    contentStyle={{
+                      borderRadius: 10,
+                      border: '1px solid #CBD5E1',
+                      fontSize: 12,
+                      boxShadow: '0 6px 18px rgba(11,30,61,0.08)',
+                    }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 12, paddingTop: 12 }} />
+                  <Bar dataKey="Current" fill="#CBD5E1" radius={[5, 5, 0, 0]} maxBarSize={40} />
+                  <Bar dataKey="Suggested" fill="#0066CC" radius={[5, 5, 0, 0]} maxBarSize={40} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </section>
 
@@ -388,14 +407,33 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
 
       {/* Corridor Status Table */}
       <section className="fp-card overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#EDF1F7] flex items-center justify-between gap-2">
+        <div className="px-6 py-4 border-b border-[#EDF1F7] flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-display text-base font-bold text-[#0B1E3D]">
               Corridor status · {activeTime.label}
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">Select any corridor to inspect its live path on Google Maps</p>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Select any corridor to inspect its live path on Google Maps
+            </p>
           </div>
-          <span className="text-xs font-medium text-[#0066CC] hidden sm:inline">View map →</span>
+          <div className="flex items-center gap-4">
+            <div className="text-right">
+              <div className="text-[11px] font-medium text-slate-500">Est. daily cost</div>
+              <div className="font-mono tabular-nums text-xs font-bold text-[#0B1E3D]">
+                {formatINR(comparison.optimized.totalOperatingCost)}
+                <span className="ml-1.5 font-sans font-normal text-slate-500">
+                  (vs {formatINR(comparison.baseline.totalOperatingCost)})
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('network')}
+              className="text-xs font-semibold text-[#0066CC] hover:text-[#0052A3] hidden sm:inline whitespace-nowrap"
+            >
+              View map →
+            </button>
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm border-collapse">
@@ -419,7 +457,9 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
                 return (
                   <tr
                     key={route.id}
-                    onClick={() => onNavigate('network')}
+                    onClick={() =>
+                      onSelectRouteOnMap ? onSelectRouteOnMap(route.id) : onNavigate('network')
+                    }
                     className="hover:bg-[#F5F9FF] cursor-pointer transition-colors"
                   >
                     <td className="py-3.5 px-6">

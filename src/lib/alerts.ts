@@ -11,6 +11,7 @@ export interface OperationalAlert {
   message: string;
   actionLabel: string;
   targetScreen: ScreenId;
+  targetRouteId?: string;
 }
 
 /**
@@ -41,6 +42,7 @@ export function computeOperationalAlerts(
       message: `Displaced riders are spilling onto neighboring corridors. Reopen ${route.code} or verify diversion coverage on the map.`,
       actionLabel: 'Open Route Map',
       targetScreen: 'network',
+      targetRouteId: routeId,
     });
   }
 

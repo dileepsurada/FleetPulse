@@ -7,6 +7,7 @@ import {
   Bus,
   CheckCircle2,
   Download,
+  Info,
   LayoutDashboard,
   Map as MapIcon,
   Menu,
@@ -18,9 +19,20 @@ import {
 import { OperationalAlert } from '../lib/alerts';
 import { ScenarioConfig, ScreenId } from '../types/transit';
 
+export interface ToastNotification {
+  id: number;
+  severity: 'critical' | 'warning' | 'success' | 'info';
+  title: string;
+  message?: string;
+  actionLabel?: string;
+  targetScreen?: ScreenId;
+  targetRouteId?: string;
+}
+
 interface LayoutShellProps {
   activeScreen: ScreenId;
   onSelectScreen: (screen: ScreenId) => void;
+  onAlertAction?: (screen: ScreenId, routeId?: string) => void;
   scenario: ScenarioConfig;
   datasetSourceLabel: string;
   onExportAllocation: () => void;
@@ -28,6 +40,8 @@ interface LayoutShellProps {
   dismissedAlertIds: Record<string, boolean>;
   onDismissAlert: (id: string) => void;
   onResetDismissedAlerts: () => void;
+  toast?: ToastNotification | null;
+  onDismissToast?: () => void;
   children: React.ReactNode;
 }
 
@@ -49,6 +63,7 @@ const NAV_ITEMS: Array<{
 export const LayoutShell: React.FC<LayoutShellProps> = ({
   activeScreen,
   onSelectScreen,
+  onAlertAction,
   scenario,
   datasetSourceLabel,
   onExportAllocation,
@@ -56,6 +71,8 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   dismissedAlertIds,
   onDismissAlert,
   onResetDismissedAlerts,
+  toast,
+  onDismissToast,
   children,
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -75,14 +92,34 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
         setAlertsOpen(false);
       }
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setAlertsOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [alertsOpen]);
 
   const handleNav = (id: ScreenId) => {
     onSelectScreen(id);
     setMobileOpen(false);
     setAlertsOpen(false);
+  };
+
+  const handleAlertTarget = (screen: ScreenId, routeId?: string) => {
+    if (onAlertAction) {
+      onAlertAction(screen, routeId);
+    } else {
+      onSelectScreen(screen);
+    }
+    setMobileOpen(false);
+    setAlertsOpen(false);
+    onDismissToast?.();
   };
 
   const sidebarContent = (
@@ -229,11 +266,25 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               <button
                 type="button"
                 onClick={() => setAlertsOpen((open) => !open)}
-                className="relative inline-flex items-center justify-center h-9 w-9 rounded-lg border border-[#CBD5E1] bg-white text-[#0B1E3D] hover:bg-[#F3F6FA] transition-colors"
+                className={`relative inline-flex items-center justify-center h-9 w-9 rounded-lg border bg-white text-[#0B1E3D] hover:bg-[#F3F6FA] transition-colors ${
+                  criticalCount > 0
+                    ? 'border-[#FCA5A5]'
+                    : activeAlerts.length > 0
+                      ? 'border-[#FCD34D]'
+                      : 'border-[#CBD5E1]'
+                }`}
                 aria-label={`Alerts (${activeAlerts.length} active)`}
                 aria-expanded={alertsOpen}
               >
-                <Bell className="h-4 w-4 text-slate-600" />
+                <Bell
+                  className={`h-4 w-4 ${
+                    criticalCount > 0
+                      ? 'text-[#DC2626]'
+                      : activeAlerts.length > 0
+                        ? 'text-[#D97706]'
+                        : 'text-slate-600'
+                  }`}
+                />
                 {activeAlerts.length > 0 && (
                   <span
                     className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold text-white flex items-center justify-center ring-2 ring-white ${
@@ -246,7 +297,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               </button>
 
               {alertsOpen && (
-                <div className="absolute right-0 mt-2 w-[340px] sm:w-[390px] max-w-[90vw] bg-white border border-[#DCE4EF] rounded-xl shadow-[0_14px_38px_rgba(11,30,61,0.14)] z-50 overflow-hidden">
+                <div className="fixed left-3 right-3 top-[68px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[390px] sm:max-w-[90vw] bg-white border border-[#DCE4EF] rounded-xl shadow-[0_14px_38px_rgba(11,30,61,0.14)] z-50 overflow-hidden">
                   <div className="px-4 py-3 border-b border-[#EDF1F7] bg-[#F8FAFD] flex items-center justify-between gap-2">
                     <div>
                       <div className="text-xs font-bold text-[#0B1E3D]">Action Alerts</div>
@@ -256,15 +307,25 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                           : 'No urgent actions right now'}
                       </div>
                     </div>
-                    {dismissedCount > 0 && (
+                    <div className="flex items-center gap-2 shrink-0">
+                      {dismissedCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={onResetDismissedAlerts}
+                          className="text-[11px] font-semibold text-[#0066CC] hover:underline whitespace-nowrap"
+                        >
+                          Show dismissed ({dismissedCount})
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={onResetDismissedAlerts}
-                        className="text-[11px] font-semibold text-[#0066CC] hover:underline"
+                        onClick={() => setAlertsOpen(false)}
+                        className="p-1 text-slate-400 hover:text-[#0B1E3D] hover:bg-[#E6ECF4] rounded-md transition-colors"
+                        aria-label="Close alerts panel"
                       >
-                        Show dismissed ({dismissedCount})
+                        <X className="h-3.5 w-3.5" />
                       </button>
-                    )}
+                    </div>
                   </div>
 
                   <div className="max-h-[360px] overflow-y-auto divide-y divide-[#EDF1F7]">
@@ -308,7 +369,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                               <p className="text-[11px] text-slate-600 leading-relaxed">{alert.message}</p>
                               <button
                                 type="button"
-                                onClick={() => handleNav(alert.targetScreen)}
+                                onClick={() => handleAlertTarget(alert.targetScreen, alert.targetRouteId)}
                                 className={`inline-flex items-center px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors ${
                                   isCritical
                                     ? 'bg-[#DC2626] text-white hover:bg-[#B91C1C]'
@@ -388,7 +449,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                 )}
                 <button
                   type="button"
-                  onClick={() => handleNav(topAlert.targetScreen)}
+                  onClick={() => handleAlertTarget(topAlert.targetScreen, topAlert.targetRouteId)}
                   className={`px-3 py-1.5 text-[11px] font-semibold rounded-lg text-white transition-colors whitespace-nowrap ${
                     topAlert.severity === 'critical'
                       ? 'bg-[#DC2626] hover:bg-[#B91C1C]'
@@ -415,6 +476,68 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
           {children}
         </main>
       </div>
+
+      {/* Live Toast Notification Popup */}
+      {toast && (
+        <div
+          key={toast.id}
+          role={toast.severity === 'critical' ? 'alert' : 'status'}
+          aria-live={toast.severity === 'critical' ? 'assertive' : 'polite'}
+          className={`fixed bottom-5 right-5 z-[60] w-[calc(100vw-2.5rem)] max-w-sm rounded-xl border bg-white p-4 shadow-[0_14px_38px_rgba(11,30,61,0.18)] flex items-start gap-3 ${
+            toast.severity === 'critical'
+              ? 'border-[#FECACA]'
+              : toast.severity === 'warning'
+                ? 'border-[#FDE68A]'
+                : toast.severity === 'success'
+                  ? 'border-[#BBF7D0]'
+                  : 'border-[#BFDBFE]'
+          }`}
+        >
+          {toast.severity === 'critical' && (
+            <AlertCircle className="h-5 w-5 text-[#DC2626] shrink-0 mt-0.5" />
+          )}
+          {toast.severity === 'warning' && (
+            <AlertTriangle className="h-5 w-5 text-[#D97706] shrink-0 mt-0.5" />
+          )}
+          {toast.severity === 'success' && (
+            <CheckCircle2 className="h-5 w-5 text-[#16A34A] shrink-0 mt-0.5" />
+          )}
+          {toast.severity === 'info' && (
+            <Info className="h-5 w-5 text-[#0066CC] shrink-0 mt-0.5" />
+          )}
+          <div className="flex-1 min-w-0 space-y-1">
+            <div className="text-xs font-bold text-[#0B1E3D] leading-snug">{toast.title}</div>
+            {toast.message && (
+              <p className="text-[11px] text-slate-600 leading-relaxed">{toast.message}</p>
+            )}
+            {toast.actionLabel && toast.targetScreen && (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => handleAlertTarget(toast.targetScreen!, toast.targetRouteId)}
+                  className={`inline-flex items-center px-2.5 py-1 text-[11px] font-semibold rounded-md text-white transition-colors ${
+                    toast.severity === 'critical'
+                      ? 'bg-[#DC2626] hover:bg-[#B91C1C]'
+                      : toast.severity === 'warning'
+                        ? 'bg-[#D97706] hover:bg-[#B45309]'
+                        : 'bg-[#0066CC] hover:bg-[#0052A3]'
+                  }`}
+                >
+                  {toast.actionLabel}
+                </button>
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => onDismissToast?.()}
+            className="p-0.5 -m-0.5 text-slate-400 hover:text-[#0B1E3D] rounded-md transition-colors"
+            aria-label="Close notification"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
     </div>
   );
 };

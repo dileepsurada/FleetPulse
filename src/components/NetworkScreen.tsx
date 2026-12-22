@@ -13,7 +13,8 @@ import { Maximize2, Pause, Play, Route as RouteIcon } from 'lucide-react';
 import { getRoutesForStop, TIME_WINDOWS } from '../data/networkData';
 import { BusRoute, BusStop, ComparisonResult, RouteWindowAllocation, ScenarioConfig, TimeWindowId } from '../types/transit';
 
-const GOOGLE_MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) ?? '';
+const GOOGLE_MAPS_API_KEY =
+  (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_GOOGLE_MAPS_API_KEY ?? '';
 const VIZAG_CENTER: google.maps.LatLngLiteral = { lat: 17.755, lng: 83.27 };
 
 interface NetworkScreenProps {
@@ -22,6 +23,7 @@ interface NetworkScreenProps {
   scenario: ScenarioConfig;
   comparison: ComparisonResult;
   onToggleRouteDisabled: (routeId: string) => void;
+  focusedRouteId?: string | null;
 }
 
 interface RouteAllocEntry {
@@ -421,9 +423,14 @@ export const NetworkScreen: React.FC<NetworkScreenProps> = ({
   scenario,
   comparison,
   onToggleRouteDisabled,
+  focusedRouteId,
 }) => {
   const [selectedWindow, setSelectedWindow] = useState<TimeWindowId>('morning');
-  const [selectedRouteId, setSelectedRouteId] = useState<string>(routes[0]?.id ?? 'R1');
+  const [selectedRouteId, setSelectedRouteId] = useState<string>(
+    focusedRouteId && routes.some((r) => r.id === focusedRouteId)
+      ? focusedRouteId
+      : routes[0]?.id ?? 'R1'
+  );
   const [planMode, setPlanMode] = useState<'baseline' | 'optimized'>('optimized');
   const [mapTypeId, setMapTypeId] = useState<'roadmap' | 'hybrid'>('roadmap');
   const [isPlaying, setIsPlaying] = useState(true);
@@ -454,6 +461,13 @@ export const NetworkScreen: React.FC<NetworkScreenProps> = ({
     setRoadPaths({});
     setSnapStatus({ loading: false, error: null });
   }, [routeSignature]);
+
+  useEffect(() => {
+    if (focusedRouteId && routes.some((r) => r.id === focusedRouteId)) {
+      setSelectedRouteId(focusedRouteId);
+      setSnapStatus({ loading: false, error: null });
+    }
+  }, [focusedRouteId, routes]);
 
   useEffect(() => {
     if (!routes.some((r) => r.id === selectedRouteId) && routes[0]) {
