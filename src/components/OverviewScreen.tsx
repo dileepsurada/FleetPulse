@@ -131,33 +131,39 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Crisp white brand hero card: new logo on left, date/day + refreshed copy on right, left-to-right motion */}
-      <section className="fp-card fp-hero-sweep px-6 py-7 sm:px-9 sm:py-8 flex flex-col md:flex-row items-center gap-6 sm:gap-9 overflow-hidden relative bg-white">
-        {/* Subtle atmospheric transit arc tint on the left edge */}
+      {/* Crisp white brand hero card: large glowing logo on left, date/day + exact headline/copy on right, left-to-right motion */}
+      <section className="fp-card fp-hero-sweep px-6 py-7 sm:px-9 sm:py-8 flex flex-col md:flex-row items-center gap-6 sm:gap-10 overflow-hidden relative bg-white">
+        {/* Subtle atmospheric radial glow behind the logo */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -left-16 -top-16 h-64 w-64 rounded-full bg-gradient-to-br from-[#EBF4FF] via-[#F0F9FF] to-transparent opacity-80"
+          className="pointer-events-none absolute -left-20 top-1/2 -translate-y-1/2 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(0,102,204,0.12)_0%,rgba(56,189,248,0.06)_45%,transparent_72%)]"
         />
 
-        {/* Left side: New full FleetPulse logo sliding in left-to-right */}
+        {/* Subtle decorative arc highlight on the right edge */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -bottom-16 h-60 w-60 rounded-full bg-[radial-gradient(circle,rgba(0,102,204,0.06)_0%,transparent_70%)]"
+        />
+
+        {/* Left side: Larger, crisp FleetPulse logo with gentle float and hover lift */}
         <div className="relative z-10 shrink-0 fp-anim-left">
-          <div className="fp-logo-float flex items-center justify-center rounded-xl p-1">
+          <div className="fp-logo-float relative flex items-center justify-center rounded-2xl px-2 py-1 group">
             <img
-              src="/assets/aistudio/logo_0a3983f5.png"
+              src="/assets/aistudio/logo_39d6a2cd.png"
               alt="FleetPulse — Feel the Demand. Move the Fleet."
-              className="h-32 sm:h-36 lg:h-40 w-auto object-contain select-none mix-blend-multiply drop-shadow-[0_4px_14px_rgba(0,102,204,0.08)]"
+              className="h-44 sm:h-48 md:h-52 lg:h-60 w-auto object-contain select-none drop-shadow-[0_12px_26px_rgba(0,102,204,0.16)] transition-transform duration-300 ease-out group-hover:scale-[1.04]"
             />
           </div>
         </div>
 
-        {/* Crisp subtle divider on desktop */}
+        {/* Crisp vertical divider on desktop */}
         <div
           aria-hidden="true"
-          className="hidden md:block relative z-10 w-px self-stretch my-2 bg-gradient-to-b from-transparent via-[#CBD5E1] to-transparent fp-anim-left fp-delay-1"
+          className="hidden md:block relative z-10 w-px self-stretch my-3 bg-gradient-to-b from-transparent via-[#CBD5E1] to-transparent fp-anim-left fp-delay-1"
         />
 
-        {/* Right side: Kept date & day + refreshed FleetPulse headline & actions sweeping left-to-right */}
-        <div className="relative z-10 flex-1 min-w-0 text-center md:text-left space-y-3">
+        {/* Right side: Preserved date & day + exact requested headline & description sweeping left-to-right */}
+        <div className="relative z-10 flex-1 min-w-0 text-center md:text-left space-y-3.5">
           <div className="fp-anim-left fp-delay-1 inline-flex items-center gap-2 text-xs font-semibold text-[#0066CC] tracking-wide uppercase">
             <span className="h-2 w-2 rounded-full bg-[#0066CC] fp-dot-live" />
             <span>
@@ -165,12 +171,12 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
             </span>
           </div>
 
-          <h2 className="fp-anim-left fp-delay-2 font-display text-2xl sm:text-[28px] lg:text-[31px] font-bold tracking-tight text-[#0B1E3D] leading-tight">
-            Anticipate rider peaks. Dispatch buses where they count.
+          <h2 className="fp-anim-left fp-delay-2 font-display text-2xl sm:text-[30px] lg:text-[34px] font-bold tracking-tight text-[#0B1E3D] leading-[1.15]">
+            Right Bus. <span className="text-[#0066CC]">Right Route.</span> Right Time.
           </h2>
 
-          <p className="fp-anim-left fp-delay-3 text-sm text-slate-600 leading-relaxed max-w-2xl mx-auto md:mx-0">
-            Track live passenger flow across {activeRoutes} active city corridors, spot crowding before queues build, and move buses confidently throughout the day.
+          <p className="fp-anim-left fp-delay-3 text-sm sm:text-[15px] text-slate-600 leading-relaxed max-w-2xl mx-auto md:mx-0">
+            FleetPulse anticipates passenger demand and intelligently redistributes available buses to keep public transportation moving efficiently.
           </p>
 
           <div className="fp-anim-left fp-delay-4 flex flex-wrap items-center justify-center md:justify-start gap-2.5 pt-1.5">
