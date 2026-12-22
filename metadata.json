@@ -1,0 +1,6 @@
+{
+  "name": "TransitFlow — Demand Forecasting & Fleet Optimization",
+  "description": "Predict passenger demand, visualize transit networks, dynamically optimize bus fleet allocation, and simulate operational scenarios.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
