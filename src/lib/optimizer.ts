@@ -1,4 +1,5 @@
-import { BUS_ROUTES, getConnectedRouteIds, ROUTE_MAP, TIME_WINDOWS, TIME_WINDOW_MAP } from '../data/networkData';
+import { BUS_ROUTES, getConnectedRouteIds, TIME_WINDOWS, TIME_WINDOW_MAP } from '../data/networkData';
+import { formatINR } from './currency';
 import {
   AllocationSummary,
   BusRoute,
@@ -15,7 +16,8 @@ import {
  */
 function buildEffectiveDemand(
   baseForecasts: Record<string, Record<TimeWindowId, number>>,
-  scenario: ScenarioConfig
+  scenario: ScenarioConfig,
+  routes: BusRoute[]
 ): {
   effective: Record<string, Record<TimeWindowId, number>>;
   predicted: Record<string, Record<TimeWindowId, number>>;
@@ -25,13 +27,13 @@ function buildEffectiveDemand(
   const spillover: Record<string, Record<TimeWindowId, number>> = {};
   const effective: Record<string, Record<TimeWindowId, number>> = {};
 
-  for (const r of BUS_ROUTES) {
+  for (const r of routes) {
     predicted[r.id] = { morning: 0, afternoon: 0, evening: 0, night: 0 };
     spillover[r.id] = { morning: 0, afternoon: 0, evening: 0, night: 0 };
     effective[r.id] = { morning: 0, afternoon: 0, evening: 0, night: 0 };
   }
 
-  for (const r of BUS_ROUTES) {
+  for (const r of routes) {
     const routeScale = scenario.routeDemandMultipliers?.[r.id] ?? 1.0;
     for (const tw of TIME_WINDOWS) {
       const surge = scenario.peakSurgeMode && (tw.id === 'morning' || tw.id === 'evening') ? 1.32 : 1.0;
@@ -47,7 +49,8 @@ function buildEffectiveDemand(
 
   // Redistribute 38% of disabled route demand onto connected active routes via shared hubs
   for (const disabledId of scenario.disabledRouteIds) {
-    const activeNeighbors = getConnectedRouteIds(disabledId).filter(
+    if (!predicted[disabledId]) continue;
+    const activeNeighbors = getConnectedRouteIds(disabledId, routes).filter(
       (id) => !scenario.disabledRouteIds.includes(id)
     );
     if (activeNeighbors.length === 0) continue;
@@ -55,6 +58,7 @@ function buildEffectiveDemand(
       const displaced = predicted[disabledId][tw.id] * 0.38;
       const share = Math.round(displaced / activeNeighbors.length);
       for (const nId of activeNeighbors) {
+        if (!spillover[nId] || !effective[nId]) continue;
         spillover[nId][tw.id] += share;
         effective[nId][tw.id] += share;
       }
@@ -242,13 +246,16 @@ function simulateRouteWindow(
  * Constrained baseline fixed allocation: respects disabled routes and fleet limit F
  * without dynamic demand reallocation (redistributes disabled buses proportionally or caps to F).
  */
-function computeBaselineBusCounts(scenario: ScenarioConfig): Record<TimeWindowId, Record<string, number>> {
+function computeBaselineBusCounts(
+  scenario: ScenarioConfig,
+  routes: BusRoute[]
+): Record<TimeWindowId, Record<string, number>> {
   const result = {} as Record<TimeWindowId, Record<string, number>>;
-  const activeRoutes = BUS_ROUTES.filter((r) => !scenario.disabledRouteIds.includes(r.id));
+  const activeRoutes = routes.filter((r) => !scenario.disabledRouteIds.includes(r.id));
 
   for (const tw of TIME_WINDOWS) {
     const counts: Record<string, number> = {};
-    BUS_ROUTES.forEach((r) => {
+    routes.forEach((r) => {
       counts[r.id] = 0;
     });
 
@@ -257,16 +264,14 @@ function computeBaselineBusCounts(scenario: ScenarioConfig): Record<TimeWindowId
       continue;
     }
 
-    // Standard fixed baseline: equal allocation per route (capped to available fleet)
+    // Standard fixed baseline: baseline allocation per route (capped to available fleet)
     let remaining = scenario.fleetSize;
     activeRoutes.forEach((r) => {
       const assign = Math.min(r.baselineBuses, remaining);
       counts[r.id] = assign;
       remaining -= assign;
     });
-    // If fleet is larger than baseline sum, keep fixed allocation un-reoptimized (or leave depot reserve)
-    // Wait: to keep baseline fair when fleet grows, spread extra evenly in round-robin fixed pattern
-    if (scenario.fleetSize > BUS_ROUTES.reduce((s, r) => s + r.baselineBuses, 0)) {
+    if (scenario.fleetSize > routes.reduce((s, r) => s + r.baselineBuses, 0)) {
       let i = 0;
       while (remaining > 0) {
         counts[activeRoutes[i % activeRoutes.length].id] += 1;
@@ -274,7 +279,6 @@ function computeBaselineBusCounts(scenario: ScenarioConfig): Record<TimeWindowId
         i++;
       }
     }
-    // If disabled routes freed buses but fleet <= baseline total, baseline stays rigid (4 buses/route max)
     result[tw.id] = counts;
   }
 
@@ -295,7 +299,7 @@ function scoreAllocation(
   const waitPenalty = alloc.effectiveDemand * alloc.avgWaitMin * 0.42;
   const overloadExcess = Math.max(0, alloc.loadFactorPct - 82);
   const overloadPenalty = overloadExcess * overloadExcess * 1.35;
-  const opCostPenalty = alloc.operatingCost * 0.04;
+  const opCostPenalty = alloc.vehicleDistanceKm * 4.2 * 0.04;
   const repoCount = prevBuses !== null ? Math.max(0, alloc.buses - prevBuses) : 0;
   const repoPenalty = repoCount * 180 * repositionPenaltyWeight;
   return unmetPenalty + waitPenalty + overloadPenalty + opCostPenalty + repoPenalty;
@@ -309,21 +313,28 @@ function optimizeBusCounts(
   effectiveDemand: Record<string, Record<TimeWindowId, number>>,
   predictedDemand: Record<string, Record<TimeWindowId, number>>,
   spillover: Record<string, Record<TimeWindowId, number>>,
-  scenario: ScenarioConfig
+  scenario: ScenarioConfig,
+  routes: BusRoute[]
 ): { countsByWindow: Record<TimeWindowId, Record<string, number>>; notes: string[] } {
   const countsByWindow = {} as Record<TimeWindowId, Record<string, number>>;
   const notes: string[] = [];
-  const activeRoutes = BUS_ROUTES.filter((r) => !scenario.disabledRouteIds.includes(r.id));
+  const activeRoutes = routes.filter((r) => !scenario.disabledRouteIds.includes(r.id));
+  const routeMap: Record<string, BusRoute> = {};
+  routes.forEach((r) => {
+    routeMap[r.id] = r;
+  });
 
   if (scenario.disabledRouteIds.length > 0) {
-    const names = scenario.disabledRouteIds.map((id) => ROUTE_MAP[id]?.code ?? id).join(', ');
-    notes.push(`Route ${names} disabled; buses reallocated and 38% rider spillover modeled on connected routes.`);
+    const names = scenario.disabledRouteIds.filter((id) => routeMap[id]).map((id) => routeMap[id].code).join(', ');
+    if (names) {
+      notes.push(`Route ${names} disabled; buses reallocated and 38% rider spillover modeled on connected routes.`);
+    }
   }
 
   if (activeRoutes.length === 0) {
     TIME_WINDOWS.forEach((tw) => {
       countsByWindow[tw.id] = {};
-      BUS_ROUTES.forEach((r) => (countsByWindow[tw.id][r.id] = 0));
+      routes.forEach((r) => (countsByWindow[tw.id][r.id] = 0));
     });
     notes.push('No active routes available for bus assignment.');
     return { countsByWindow, notes };
@@ -362,7 +373,7 @@ function optimizeBusCounts(
 
   for (const tw of TIME_WINDOWS) {
     const counts: Record<string, number> = {};
-    BUS_ROUTES.forEach((r) => (counts[r.id] = 0));
+    routes.forEach((r) => (counts[r.id] = 0));
     activeRoutes.forEach((r) => (counts[r.id] = effectiveMins[r.id]));
 
     let assigned = activeRoutes.reduce((s, r) => s + counts[r.id], 0);
@@ -446,7 +457,8 @@ function summarizePlan(
   predictedDemand: Record<string, Record<TimeWindowId, number>>,
   spillover: Record<string, Record<TimeWindowId, number>>,
   scenario: ScenarioConfig,
-  extraNotes: string[]
+  extraNotes: string[],
+  routes: BusRoute[]
 ): AllocationSummary {
   const allocations: RouteWindowAllocation[] = [];
   let maxBusesUsedInAnyWindow = 0;
@@ -468,7 +480,7 @@ function summarizePlan(
 
   for (const tw of TIME_WINDOWS) {
     let windowBuses = 0;
-    for (const r of BUS_ROUTES) {
+    for (const r of routes) {
       const isDisabled = scenario.disabledRouteIds.includes(r.id);
       const buses = isDisabled ? 0 : countsByWindow[tw.id][r.id] ?? 0;
       const repoIn = prevCounts && !isDisabled ? Math.max(0, buses - prevCounts[r.id]) : 0;
@@ -540,9 +552,14 @@ function summarizePlan(
 function generateRecommendations(
   baseline: AllocationSummary,
   optimized: AllocationSummary,
-  scenario: ScenarioConfig
+  scenario: ScenarioConfig,
+  routes: BusRoute[]
 ): Recommendation[] {
   const recs: Recommendation[] = [];
+  const routeMap: Record<string, BusRoute> = {};
+  routes.forEach((r) => {
+    routeMap[r.id] = r;
+  });
 
   for (const tw of TIME_WINDOWS) {
     const baseMap = new Map<string, RouteWindowAllocation>();
@@ -553,7 +570,7 @@ function generateRecommendations(
     const donors: Array<{ route: BusRoute; delta: number; base: RouteWindowAllocation; opt: RouteWindowAllocation }> = [];
     const receivers: Array<{ route: BusRoute; delta: number; base: RouteWindowAllocation; opt: RouteWindowAllocation }> = [];
 
-    for (const r of BUS_ROUTES) {
+    for (const r of routes) {
       const b = baseMap.get(r.id)!;
       const o = optMap.get(r.id)!;
       if (o.isDisabled) continue;
@@ -619,16 +636,16 @@ function generateRecommendations(
         routeIds: donors.map((d) => d.route.id),
         reason: `Night ridership drops significantly across corridors. Keeping ${totalFreed} idle vehicles at the depot avoids unnecessary empty runs while maintaining minimum service levels on every route.`,
         limitation: `Average night headways lengthen slightly where surplus vehicles are parked.`,
-        impactSummary: costSaved > 0 ? `Est. $${Math.round(costSaved).toLocaleString()} saved in night cycle` : 'Reduced empty vehicle-km',
+        impactSummary: costSaved > 0 ? `Est. ${formatINR(costSaved)} saved in night cycle` : 'Reduced empty vehicle-km',
       });
     }
   }
 
   // Add disruption notice if any route is disabled
   for (const disabledId of scenario.disabledRouteIds) {
-    const r = ROUTE_MAP[disabledId];
+    const r = routeMap[disabledId];
     if (!r) continue;
-    const neighbors = getConnectedRouteIds(disabledId).filter((id) => !scenario.disabledRouteIds.includes(id));
+    const neighbors = getConnectedRouteIds(disabledId, routes).filter((id) => !scenario.disabledRouteIds.includes(id));
     recs.unshift({
       id: `disruption-${disabledId}`,
       timeWindow: 'morning',
@@ -664,11 +681,12 @@ function generateRecommendations(
  */
 export function runFleetOptimization(
   baseForecasts: Record<string, Record<TimeWindowId, number>>,
-  scenario: ScenarioConfig
+  scenario: ScenarioConfig,
+  routes: BusRoute[] = BUS_ROUTES
 ): ComparisonResult {
-  const { effective, predicted, spillover } = buildEffectiveDemand(baseForecasts, scenario);
-  const baselineCounts = computeBaselineBusCounts(scenario);
-  const { countsByWindow: optimizedCounts, notes } = optimizeBusCounts(effective, predicted, spillover, scenario);
+  const { effective, predicted, spillover } = buildEffectiveDemand(baseForecasts, scenario, routes);
+  const baselineCounts = computeBaselineBusCounts(scenario, routes);
+  const { countsByWindow: optimizedCounts, notes } = optimizeBusCounts(effective, predicted, spillover, scenario, routes);
 
   const baseline = summarizePlan(
     'Baseline',
@@ -679,7 +697,8 @@ export function runFleetOptimization(
     scenario,
     scenario.disabledRouteIds.length > 0
       ? [`Fixed baseline holds ${scenario.disabledRouteIds.join(', ')} offline without demand-weighted reallocation.`]
-      : []
+      : [],
+    routes
   );
 
   const optimized = summarizePlan(
@@ -689,10 +708,11 @@ export function runFleetOptimization(
     predicted,
     spillover,
     scenario,
-    notes
+    notes,
+    routes
   );
 
-  const recommendations = generateRecommendations(baseline, optimized, scenario);
+  const recommendations = generateRecommendations(baseline, optimized, scenario, routes);
 
   const pctChange = (opt: number, base: number) =>
     base > 0 ? Number((((opt - base) / base) * 100).toFixed(1)) : opt > 0 ? 100 : 0;
@@ -717,7 +737,8 @@ export function evaluateCustomWindowAllocation(
   baseForecasts: Record<string, Record<TimeWindowId, number>>,
   scenario: ScenarioConfig,
   windowId: TimeWindowId,
-  customBusCounts: Record<string, number>
+  customBusCounts: Record<string, number>,
+  routes: BusRoute[] = BUS_ROUTES
 ): {
   rows: RouteWindowAllocation[];
   totalBuses: number;
@@ -726,7 +747,7 @@ export function evaluateCustomWindowAllocation(
   totalCost: number;
   capacityUtilPct: number;
 } {
-  const { effective, predicted, spillover } = buildEffectiveDemand(baseForecasts, scenario);
+  const { effective, predicted, spillover } = buildEffectiveDemand(baseForecasts, scenario, routes);
   const rows: RouteWindowAllocation[] = [];
   let totalBuses = 0;
   let totalDem = 0;
@@ -736,7 +757,7 @@ export function evaluateCustomWindowAllocation(
   let totalServed = 0;
   let totalCap = 0;
 
-  for (const r of BUS_ROUTES) {
+  for (const r of routes) {
     const isDisabled = scenario.disabledRouteIds.includes(r.id);
     const buses = isDisabled ? 0 : Math.max(0, customBusCounts[r.id] ?? 0);
     const sim = simulateRouteWindow(

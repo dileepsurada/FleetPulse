@@ -9,10 +9,11 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Download, RotateCcw, Sparkles, Upload } from 'lucide-react';
-import { BUS_ROUTES, TIME_WINDOWS } from '../data/networkData';
+import { Download, RotateCcw, Upload } from 'lucide-react';
+import { TIME_WINDOWS } from '../data/networkData';
 import { buildCsvTemplate, downloadTextFile, parseDemandCsv } from '../lib/csvParser';
 import {
+  BusRoute,
   CsvImportReport,
   DemandRecord,
   ForecastModelType,
@@ -21,6 +22,7 @@ import {
 } from '../types/transit';
 
 interface ForecastScreenProps {
+  routes: BusRoute[];
   records: DemandRecord[];
   forecast: ForecastOutput;
   selectedModel: ForecastModelType;
@@ -30,14 +32,15 @@ interface ForecastScreenProps {
   importReport: CsvImportReport | null;
 }
 
-const SIMPLE_LABELS: Record<ForecastModelType, { name: string; desc: string }> = {
-  baseline: { name: 'Past Average', desc: 'Simple average of previous weeks' },
-  ridge: { name: 'Linear Trend', desc: 'Captures daily pattern and growth' },
-  forest: { name: 'Random Forest', desc: 'Combines multiple decision trees' },
-  gbdt: { name: 'Boosted Trees', desc: 'Learns from remaining errors' },
+const MODEL_META: Record<ForecastModelType, { name: string; desc: string }> = {
+  baseline: { name: 'Past Average', desc: 'Average of prior weeks' },
+  ridge: { name: 'Linear Trend', desc: 'Daily pattern and trend' },
+  forest: { name: 'Random Forest', desc: 'Multiple decision trees' },
+  gbdt: { name: 'Boosted Trees', desc: 'Iterative error correction' },
 };
 
 export const ForecastScreen: React.FC<ForecastScreenProps> = ({
+  routes,
   records,
   forecast,
   selectedModel,
@@ -85,80 +88,74 @@ export const ForecastScreen: React.FC<ForecastScreenProps> = ({
 
   const heatmapMax = useMemo(() => {
     let maxVal = 1;
-    for (const r of BUS_ROUTES) {
+    for (const r of routes) {
       for (const tw of TIME_WINDOWS) {
         maxVal = Math.max(maxVal, forecast.futureForecasts[r.id]?.[tw.id] ?? 0);
       }
     }
     return maxVal;
-  }, [forecast.futureForecasts]);
+  }, [routes, forecast.futureForecasts]);
 
   const peakInfo = useMemo(() => {
-    let best = { route: 'R1', time: 'Morning', value: 0 };
-    for (const r of BUS_ROUTES) {
+    let best = { route: routes[0]?.code ?? 'R1', time: 'Morning', value: 0 };
+    for (const r of routes) {
       for (const tw of TIME_WINDOWS) {
         const val = forecast.futureForecasts[r.id]?.[tw.id] ?? 0;
         if (val > best.value) best = { route: r.code, time: tw.shortLabel, value: val };
       }
     }
     return best;
-  }, [forecast.futureForecasts]);
+  }, [routes, forecast.futureForecasts]);
 
+  // Natural GIS-inspired civic choropleth (calm green-tint -> warm sand -> terracotta -> crimson)
   const getHeatClass = (val: number) => {
     const ratio = val / heatmapMax;
-    if (ratio >= 0.8) return 'bg-red-600 text-white';
-    if (ratio >= 0.6) return 'bg-orange-500 text-white';
-    if (ratio >= 0.4) return 'bg-amber-200 text-amber-950';
-    if (ratio >= 0.22) return 'bg-emerald-200 text-emerald-950';
-    return 'bg-emerald-50 text-emerald-900';
+    if (ratio >= 0.8) return 'bg-[#B91C1C] text-white';
+    if (ratio >= 0.6) return 'bg-[#EA580C] text-white';
+    if (ratio >= 0.4) return 'bg-[#FDE68A] text-[#78350F]';
+    if (ratio >= 0.22) return 'bg-[#DCFCE7] text-[#14532D]';
+    return 'bg-[#F3F4F6] text-slate-700';
   };
 
   const models: ForecastModelType[] = ['baseline', 'ridge', 'forest', 'gbdt'];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-200 pb-5">
-        <div className="space-y-1 max-w-xl">
-          <h2 className="font-display text-2xl font-semibold text-slate-900">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="space-y-1">
+          <h2 className="font-display text-2xl font-bold text-[#0B1E3D]">
             Passenger demand prediction
           </h2>
           <p className="text-sm text-slate-600">
-            Peak demand is expected on <strong className="text-red-700">{peakInfo.route}</strong> during{' '}
-            <strong className="text-red-700">{peakInfo.time}</strong> ({peakInfo.value.toLocaleString()} passengers).
+            Highest expected volume is on <span className="font-semibold text-[#0066CC]">{peakInfo.route}</span> during{' '}
+            {peakInfo.time} ({peakInfo.value.toLocaleString()} riders).
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2 shrink-0">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".csv,text/csv"
-            onChange={handleFileChange}
-            className="hidden"
-          />
+          <input ref={fileInputRef} type="file" accept=".csv,text/csv" onChange={handleFileChange} className="hidden" />
           <button
             type="button"
             onClick={() => onSelectModel(forecast.bestModel)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 rounded-md hover:bg-emerald-700 transition-colors"
+            className="px-4 py-2 text-xs font-semibold text-white bg-[#0066CC] rounded-lg hover:bg-[#0052A3] shadow-xs transition-colors"
           >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Pick Most Accurate</span>
+            Select Best Model
           </button>
           <button
             type="button"
             disabled={isParsing}
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0B1E3D] bg-white border border-[#CBD5E1] rounded-lg hover:bg-[#F8FAFC] transition-colors"
           >
-            <Upload className="h-3.5 w-3.5" />
+            <Upload className="h-3.5 w-3.5 text-slate-500" />
             <span>{isParsing ? 'Reading...' : 'Upload CSV'}</span>
           </button>
           <button
             type="button"
             onClick={() => downloadTextFile('fleetpulse_sample_data.csv', buildCsvTemplate(records))}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-[#CBD5E1] rounded-lg hover:bg-[#F8FAFC] transition-colors"
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download className="h-3.5 w-3.5 text-slate-500" />
             <span>Sample CSV</span>
           </button>
           {importReport && (
@@ -168,25 +165,25 @@ export const ForecastScreen: React.FC<ForecastScreenProps> = ({
                 setUploadError(null);
                 onResetSynthetic();
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs text-slate-600 hover:text-slate-900"
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-600 hover:text-[#0B1E3D]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>Use Sample Data</span>
+              <span>Reset data</span>
             </button>
           )}
         </div>
       </div>
 
       {uploadError && (
-        <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-xs text-red-800">{uploadError}</div>
+        <div className="bg-red-50 border border-red-200 rounded-md px-4 py-2.5 text-xs text-red-800">{uploadError}</div>
       )}
       {importReport && !uploadError && (
-        <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-2.5 text-xs text-emerald-900">
-          Using <strong>{importReport.fileName}</strong> ({importReport.validRows} records · {importReport.dateRange})
+        <div className="bg-white border border-[#E2E8F0] rounded-xl px-4 py-2.5 text-xs text-slate-700 shadow-[0_1px_2px_rgba(11,30,61,0.04)]">
+          Loaded <strong className="text-[#0B1E3D]">{importReport.fileName}</strong> · {importReport.validRows} records ({importReport.dateRange})
         </div>
       )}
 
-      {/* Simple Model Cards */}
+      {/* Clean Model Comparison Strip */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {models.map((mKey) => {
           const m = forecast.metricsByModel[mKey];
@@ -197,50 +194,38 @@ export const ForecastScreen: React.FC<ForecastScreenProps> = ({
               key={mKey}
               type="button"
               onClick={() => onSelectModel(mKey)}
-              className={`text-left rounded-lg p-5 border transition-colors ${
+              className={`text-left rounded-xl p-5 border transition-all ${
                 isSelected
-                  ? 'bg-gradient-to-br from-blue-600 to-blue-700 text-white border-blue-700 shadow-sm'
-                  : isBest
-                    ? 'bg-emerald-50/70 text-slate-900 border-emerald-300 hover:border-emerald-500'
-                    : 'bg-white text-slate-900 border-slate-200 hover:border-blue-300'
+                  ? 'bg-[#EBF4FF] border-[#93C5FD] shadow-xs'
+                  : 'bg-white border-[#E2E8F0] hover:border-[#CBD7E6] shadow-[0_1px_2px_rgba(11,30,61,0.04)]'
               }`}
             >
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className={`font-semibold ${isSelected ? 'text-white' : 'text-slate-900'}`}>
-                  {SIMPLE_LABELS[mKey].name}
+                <span className={`font-bold ${isSelected ? 'text-[#0052A3]' : 'text-[#0B1E3D]'}`}>
+                  {MODEL_META[mKey].name}
                 </span>
-                {isBest && (
-                  <span className={`text-[11px] font-semibold ${isSelected ? 'text-emerald-200' : 'text-emerald-700'}`}>
-                    Best
-                  </span>
-                )}
+                {isBest && <span className="text-[11px] font-semibold text-[#15803D]">Lowest error</span>}
               </div>
-              <div className={`text-xs mt-1 ${isSelected ? 'text-blue-100' : 'text-slate-500'}`}>
-                {SIMPLE_LABELS[mKey].desc}
-              </div>
-              <div className="mt-3 font-mono tabular-nums text-xl font-semibold">
+              <div className="text-xs text-slate-500 mt-0.5">{MODEL_META[mKey].desc}</div>
+              <div className="mt-3 font-mono tabular-nums text-xl font-bold text-[#0B1E3D]">
                 ±{m.mae}{' '}
-                <span className={`text-xs font-sans font-normal ${isSelected ? 'text-blue-100' : 'text-slate-500'}`}>
-                  avg error
-                </span>
+                <span className="text-xs font-sans font-normal text-slate-500">avg error</span>
               </div>
             </button>
           );
         })}
       </section>
 
-      {/* Main Split: Heatmap + Expected vs Actual */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
-        <section className="xl:col-span-5 bg-white border border-slate-200 rounded-lg p-6 space-y-4">
+        <section className="xl:col-span-5 fp-card p-6 space-y-4">
           <div>
-            <h3 className="font-display text-base font-semibold text-slate-900">
-              Expected passengers by route &amp; time
+            <h3 className="font-display text-base font-bold text-[#0B1E3D]">
+              Expected demand by route &amp; time
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">Green = Low · Amber = Busy · Red = Peak demand</p>
+            <p className="text-xs text-slate-500 mt-0.5">Green = low · Yellow = moderate · Orange/Red = peak</p>
           </div>
-
           <div className="overflow-x-auto">
-            <table className="w-full text-xs border-separate border-spacing-1.5">
+            <table className="w-full text-xs border-separate border-spacing-1">
               <thead>
                 <tr className="text-slate-500 font-medium">
                   <th className="text-left pb-1">Route</th>
@@ -252,17 +237,20 @@ export const ForecastScreen: React.FC<ForecastScreenProps> = ({
                 </tr>
               </thead>
               <tbody>
-                {BUS_ROUTES.map((route) => (
+                {routes.map((route) => (
                   <tr key={route.id}>
-                    <td className="pr-2 font-medium text-slate-800 whitespace-nowrap">
-                      {route.code} · {route.name.split(' ')[0]}
+                    <td className="pr-2 font-semibold text-[#0B1E3D] whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-sm shrink-0" style={{ backgroundColor: route.color }} />
+                        <span>{route.code}</span>
+                      </span>
                     </td>
                     {TIME_WINDOWS.map((tw) => {
                       const val = forecast.futureForecasts[route.id]?.[tw.id] ?? 0;
                       return (
                         <td
                           key={tw.id}
-                          className={`rounded py-3 px-2 text-center font-mono tabular-nums font-medium ${getHeatClass(val)}`}
+                          className={`rounded-sm py-3 px-2 text-center font-mono tabular-nums font-medium ${getHeatClass(val)}`}
                         >
                           {val.toLocaleString()}
                         </td>
@@ -275,23 +263,23 @@ export const ForecastScreen: React.FC<ForecastScreenProps> = ({
           </div>
         </section>
 
-        <section className="xl:col-span-7 bg-white border border-slate-200 rounded-lg p-6 space-y-4">
+        <section className="xl:col-span-7 fp-card p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h3 className="font-display text-base font-semibold text-slate-900">
-                Predicted vs actual passengers
+              <h3 className="font-display text-base font-bold text-[#0B1E3D]">
+                Predicted vs actual ridership
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">Tested on recent unseen days</p>
+              <p className="text-xs text-slate-500 mt-0.5">Held-out recent days</p>
             </div>
             <div className="flex gap-2">
               <select
                 value={selectedRoute}
                 onChange={(e) => setSelectedRoute(e.target.value)}
                 aria-label="Choose route"
-                className="text-xs border border-slate-300 rounded-md px-2.5 py-1.5 bg-white text-slate-700"
+                className="text-xs border border-[#CDD3DC] rounded-md px-2.5 py-1.5 bg-white text-slate-700"
               >
                 <option value="ALL">All routes</option>
-                {BUS_ROUTES.map((r) => (
+                {routes.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.code}
                   </option>
@@ -301,7 +289,7 @@ export const ForecastScreen: React.FC<ForecastScreenProps> = ({
                 value={selectedWindow}
                 onChange={(e) => setSelectedWindow(e.target.value as TimeWindowId | 'ALL')}
                 aria-label="Choose time period"
-                className="text-xs border border-slate-300 rounded-md px-2.5 py-1.5 bg-white text-slate-700"
+                className="text-xs border border-[#CDD3DC] rounded-md px-2.5 py-1.5 bg-white text-slate-700"
               >
                 <option value="ALL">All times</option>
                 {TIME_WINDOWS.map((tw) => (
@@ -316,13 +304,13 @@ export const ForecastScreen: React.FC<ForecastScreenProps> = ({
           <div className="h-[260px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chartSeries} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
                 <XAxis dataKey="date" tick={{ fill: '#475569', fontSize: 12 }} axisLine={{ stroke: '#CBD5E1' }} tickLine={false} />
-                <YAxis tick={{ fill: '#475569', fontSize: 12 }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ borderRadius: 6, border: '1px solid #E2E8F0', fontSize: 12 }} />
+                <YAxis tick={{ fill: '#64748B', fontSize: 12 }} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={{ borderRadius: 6, border: '1px solid #D5DAE2', fontSize: 12 }} />
                 <Legend wrapperStyle={{ fontSize: 12, paddingTop: 10 }} />
-                <Line type="monotone" dataKey="Actual" stroke="#0F172A" strokeWidth={2.2} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="Predicted" stroke="#1D4ED8" strokeWidth={2} strokeDasharray="5 3" dot={{ r: 2.5 }} />
+                <Line type="monotone" dataKey="Actual" stroke="#0B1E3D" strokeWidth={2.5} dot={{ r: 2.5 }} />
+                <Line type="monotone" dataKey="Predicted" stroke="#0066CC" strokeWidth={2.5} strokeDasharray="5 3" dot={{ r: 2 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>

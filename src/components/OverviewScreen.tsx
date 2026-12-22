@@ -9,9 +9,20 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { ArrowRight, MapPin, Pause, Play } from 'lucide-react';
-import { BUS_ROUTES, ROUTE_MAP, TIME_WINDOWS } from '../data/networkData';
 import {
+  ArrowRight,
+  Bus,
+  Clock,
+  MapPin,
+  Pause,
+  Play,
+  SlidersHorizontal,
+  UserCheck,
+  Users,
+} from 'lucide-react';
+import { TIME_WINDOWS } from '../data/networkData';
+import {
+  BusRoute,
   ComparisonResult,
   ForecastOutput,
   ScenarioConfig,
@@ -20,6 +31,7 @@ import {
 } from '../types/transit';
 
 interface OverviewScreenProps {
+  routes: BusRoute[];
   scenario: ScenarioConfig;
   forecast: ForecastOutput;
   comparison: ComparisonResult;
@@ -27,11 +39,19 @@ interface OverviewScreenProps {
 }
 
 export const OverviewScreen: React.FC<OverviewScreenProps> = ({
+  routes,
   scenario,
   forecast,
   comparison,
   onNavigate,
 }) => {
+  const routeMap = useMemo(() => {
+    const map: Record<string, BusRoute> = {};
+    routes.forEach((r) => {
+      map[r.id] = r;
+    });
+    return map;
+  }, [routes]);
   const [selectedWindow, setSelectedWindow] = useState<TimeWindowId>('morning');
   const [isPlaying, setIsPlaying] = useState(false);
 
@@ -44,12 +64,12 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
     return () => window.clearInterval(timer);
   }, [isPlaying]);
 
-  const activeRoutes = BUS_ROUTES.length - scenario.disabledRouteIds.length;
+  const activeRoutes = routes.filter((r) => !scenario.disabledRouteIds.includes(r.id)).length;
   const waitChange = Number((comparison.optimized.avgWaitMin - comparison.baseline.avgWaitMin).toFixed(1));
   const unmetChange = comparison.optimized.totalUnmet - comparison.baseline.totalUnmet;
 
   const chartData = useMemo(() => {
-    return BUS_ROUTES.map((route) => {
+    return routes.map((route) => {
       const base = comparison.baseline.allocations.find(
         (a) => a.routeId === route.id && a.timeWindow === selectedWindow
       );
@@ -58,16 +78,17 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
       );
       return {
         route: route.code,
+        name: route.name,
         Current: base?.buses ?? 0,
-        Recommended: opt?.buses ?? 0,
+        Suggested: opt?.buses ?? 0,
       };
     });
-  }, [comparison, selectedWindow]);
+  }, [routes, comparison, selectedWindow]);
 
   const transfers = useMemo(() => {
     const donors: Array<{ id: string; left: number }> = [];
     const receivers: Array<{ id: string; need: number }> = [];
-    for (const r of BUS_ROUTES) {
+    for (const r of routes) {
       const b = comparison.baseline.allocations.find((a) => a.routeId === r.id && a.timeWindow === selectedWindow);
       const o = comparison.optimized.allocations.find((a) => a.routeId === r.id && a.timeWindow === selectedWindow);
       if (!b || !o || o.isDisabled) continue;
@@ -87,42 +108,43 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
       }
     }
     return moves;
-  }, [comparison, selectedWindow]);
+  }, [routes, comparison, selectedWindow]);
 
   const routeRows = useMemo(() => {
-    return BUS_ROUTES.map((route) => {
-      const base = comparison.baseline.allocations.find(
-        (a) => a.routeId === route.id && a.timeWindow === selectedWindow
-      )!;
-      const opt = comparison.optimized.allocations.find(
-        (a) => a.routeId === route.id && a.timeWindow === selectedWindow
-      )!;
-      return { route, base, opt };
-    });
-  }, [comparison, selectedWindow]);
+    return routes
+      .map((route) => {
+        const base = comparison.baseline.allocations.find(
+          (a) => a.routeId === route.id && a.timeWindow === selectedWindow
+        );
+        const opt = comparison.optimized.allocations.find(
+          (a) => a.routeId === route.id && a.timeWindow === selectedWindow
+        );
+        return base && opt ? { route, base, opt } : null;
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null);
+  }, [routes, comparison, selectedWindow]);
 
-  const activeTimeLabel = TIME_WINDOWS.find((w) => w.id === selectedWindow)?.label ?? 'Morning';
+  const activeTime = TIME_WINDOWS.find((w) => w.id === selectedWindow) ?? TIME_WINDOWS[0];
 
   return (
     <div className="space-y-6">
-      {/* Attractive Deep Midnight-to-Blue Hero Banner */}
-      <section className="rounded-xl bg-gradient-to-br from-[#0B1224] via-[#13254D] to-[#0F4C5C] text-white p-6 sm:p-7 space-y-5 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-1.5 max-w-xl">
-            <p className="text-xs font-semibold text-teal-300">Feel the Demand. Move the Fleet.</p>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
-              Smart bus allocation overview
-            </h2>
-            <p className="text-sm text-blue-100/90">
-              Showing predicted ridership for {forecast.targetDateLabel} ({forecast.targetIsWeekend ? 'Weekend' : 'Weekday'})
-              and how moving buses reduces waiting time.
-            </p>
+      {/* Crisp white brand welcome card featuring the FleetPulse logo seamlessly */}
+      <section className="fp-card px-6 py-6 sm:px-8 sm:py-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 overflow-hidden relative">
+        <div className="space-y-2.5 max-w-2xl z-10">
+          <div className="text-xs font-semibold text-[#0066CC] tracking-wide uppercase">
+            Visakhapatnam Metro · {forecast.targetDateLabel} ({forecast.targetIsWeekend ? 'Weekend' : 'Weekday'})
           </div>
-          <div className="flex flex-wrap gap-2 shrink-0">
+          <h2 className="font-display text-2xl sm:text-[28px] font-bold tracking-tight text-[#0B1E3D] leading-tight">
+            Smart bus planning for every corridor.
+          </h2>
+          <p className="text-sm text-slate-600 leading-relaxed max-w-xl">
+            FleetPulse forecasts passenger demand across {activeRoutes} active Vizag routes and shows where moving buses cuts crowding and wait times right away.
+          </p>
+          <div className="flex flex-wrap items-center gap-2.5 pt-2">
             <button
               type="button"
               onClick={() => onNavigate('network')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-500 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#0066CC] rounded-lg hover:bg-[#0052A3] shadow-xs transition-colors"
             >
               <MapPin className="h-3.5 w-3.5" />
               <span>Open Route Map</span>
@@ -130,73 +152,98 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('simulator')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-white/10 border border-white/20 rounded-md hover:bg-white/20 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#0B1E3D] bg-white border border-[#CBD5E1] rounded-lg hover:bg-[#F8FAFC] hover:border-[#94A3B8] transition-colors"
             >
-              <span>Try Simulator</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500" />
+              <span>Try What-If Simulator</span>
             </button>
           </div>
         </div>
 
-        {/* Color-Coded Summary Tiles inside Hero */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 pt-4 border-t border-white/15">
-          <div className="rounded-lg bg-white/10 backdrop-blur-sm border border-white/15 px-4 py-3.5">
-            <div className="text-xs text-blue-200">Available buses</div>
-            <div className="mt-1 font-mono tabular-nums text-2xl sm:text-3xl font-semibold text-white">
-              {scenario.fleetSize}
-            </div>
-            <div className="text-xs text-blue-100/80 mt-0.5">
-              {activeRoutes} of {BUS_ROUTES.length} routes open
-            </div>
-          </div>
-
-          <div className="rounded-lg bg-white/10 backdrop-blur-sm border border-white/15 px-4 py-3.5">
-            <div className="text-xs text-teal-200">Predicted passengers</div>
-            <div className="mt-1 font-mono tabular-nums text-2xl sm:text-3xl font-semibold text-white">
-              {comparison.optimized.totalDemand.toLocaleString()}
-            </div>
-            <div className="text-xs text-teal-100/80 mt-0.5">Across 4 time periods</div>
-          </div>
-
-          <div className="rounded-lg bg-emerald-500/20 backdrop-blur-sm border border-emerald-400/35 px-4 py-3.5">
-            <div className="text-xs text-emerald-200">Average waiting time</div>
-            <div className="mt-1 font-mono tabular-nums text-2xl sm:text-3xl font-semibold text-white">
-              {comparison.optimized.avgWaitMin}{' '}
-              <span className="text-sm font-sans font-normal text-emerald-100">min</span>
-            </div>
-            <div className="text-xs text-emerald-200 mt-0.5 font-medium">
-              {waitChange <= 0 ? `${waitChange} min faster` : `+${waitChange} min`} than current
-            </div>
-          </div>
-
-          <div className={`rounded-lg backdrop-blur-sm border px-4 py-3.5 ${unmetChange <= 0 ? 'bg-emerald-500/20 border-emerald-400/35' : 'bg-red-500/25 border-red-400/40'}`}>
-            <div className="text-xs text-slate-100">Unable to board</div>
-            <div className="mt-1 font-mono tabular-nums text-2xl sm:text-3xl font-semibold text-white">
-              {comparison.optimized.totalUnmet.toLocaleString()}
-            </div>
-            <div className={`text-xs mt-0.5 font-medium ${unmetChange <= 0 ? 'text-emerald-200' : 'text-red-200'}`}>
-              {unmetChange <= 0 ? `${Math.abs(unmetChange)} fewer left behind` : `+${unmetChange} more`}
-            </div>
-          </div>
+        <div className="hidden md:flex items-center justify-end shrink-0 z-10">
+          <img
+            src="/assets/aistudio/only_logo_221b446f.png"
+            alt="FleetPulse bus demand forecasting emblem"
+            className="h-32 lg:h-36 w-auto object-contain select-none"
+          />
         </div>
       </section>
 
-      {/* Time Period Selector */}
-      <section className="bg-white border border-slate-200 rounded-lg px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => setIsPlaying((p) => !p)}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-md border transition-colors self-start sm:self-auto ${
-            isPlaying
-              ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
-              : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
-          }`}
-        >
-          {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-          <span>{isPlaying ? 'Pause Day' : 'Play Through Day'}</span>
-        </button>
+      {/* 4 Spacious KPI Cards with Clear Icon Anchors */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="fp-card fp-card-hover p-5 flex items-start justify-between gap-3">
+          <div>
+            <div className="text-xs font-medium text-slate-500">Available buses</div>
+            <div className="mt-1.5 font-mono tabular-nums text-[26px] font-bold text-[#0B1E3D] leading-none">
+              {scenario.fleetSize}
+            </div>
+            <div className="mt-2 text-xs text-slate-500">
+              {activeRoutes} of {routes.length} corridors open
+            </div>
+          </div>
+          <span className="h-10 w-10 rounded-full bg-[#EBF4FF] text-[#0066CC] inline-flex items-center justify-center shrink-0">
+            <Bus className="h-5 w-5" />
+          </span>
+        </div>
 
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto">
+        <div className="fp-card fp-card-hover p-5 flex items-start justify-between gap-3">
+          <div>
+            <div className="text-xs font-medium text-slate-500">Expected passengers</div>
+            <div className="mt-1.5 font-mono tabular-nums text-[26px] font-bold text-[#0B1E3D] leading-none">
+              {comparison.optimized.totalDemand.toLocaleString()}
+            </div>
+            <div className="mt-2 text-xs text-slate-500">
+              {scenario.busCapacity} seats per bus
+            </div>
+          </div>
+          <span className="h-10 w-10 rounded-full bg-[#E0F2FE] text-[#0284C7] inline-flex items-center justify-center shrink-0">
+            <Users className="h-5 w-5" />
+          </span>
+        </div>
+
+        <div className="fp-card fp-card-hover p-5 flex items-start justify-between gap-3">
+          <div>
+            <div className="text-xs font-medium text-slate-500">Average waiting time</div>
+            <div className="mt-1.5 font-mono tabular-nums text-[26px] font-bold text-[#0B1E3D] leading-none">
+              {comparison.optimized.avgWaitMin}
+              <span className="text-xs font-sans font-medium text-slate-500 ml-1">min</span>
+            </div>
+            <div className={`mt-2 text-xs font-semibold ${waitChange <= 0 ? 'text-[#15803D]' : 'text-[#B45309]'}`}>
+              {waitChange <= 0 ? `${waitChange} min vs current` : `+${waitChange} min vs current`}
+            </div>
+          </div>
+          <span
+            className={`h-10 w-10 rounded-full inline-flex items-center justify-center shrink-0 ${
+              waitChange <= 0 ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#FEF3C7] text-[#B45309]'
+            }`}
+          >
+            <Clock className="h-5 w-5" />
+          </span>
+        </div>
+
+        <div className="fp-card fp-card-hover p-5 flex items-start justify-between gap-3">
+          <div>
+            <div className="text-xs font-medium text-slate-500">Unable to board</div>
+            <div className="mt-1.5 font-mono tabular-nums text-[26px] font-bold text-[#0B1E3D] leading-none">
+              {comparison.optimized.totalUnmet.toLocaleString()}
+            </div>
+            <div className={`mt-2 text-xs font-semibold ${unmetChange <= 0 ? 'text-[#15803D]' : 'text-[#B91C1C]'}`}>
+              {unmetChange <= 0 ? `${Math.abs(unmetChange)} fewer than current` : `+${unmetChange} vs current`}
+            </div>
+          </div>
+          <span
+            className={`h-10 w-10 rounded-full inline-flex items-center justify-center shrink-0 ${
+              unmetChange <= 0 ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#FEE2E2] text-[#B91C1C]'
+            }`}
+          >
+            <UserCheck className="h-5 w-5" />
+          </span>
+        </div>
+      </section>
+
+      {/* Time Period Switcher */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-1 p-1 bg-white border border-[#E2E8F0] rounded-lg shadow-xs overflow-x-auto self-start">
           {TIME_WINDOWS.map((tw) => {
             const active = selectedWindow === tw.id;
             return (
@@ -207,164 +254,217 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
                   setIsPlaying(false);
                   setSelectedWindow(tw.id);
                 }}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
-                  active ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-all whitespace-nowrap ${
+                  active
+                    ? 'bg-[#0066CC] text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-[#F3F6FA] hover:text-[#0B1E3D]'
                 }`}
               >
                 {tw.shortLabel}
+                <span className={`ml-1.5 text-[11px] font-mono hidden sm:inline ${active ? 'text-sky-100' : 'text-slate-400'}`}>
+                  {tw.range}
+                </span>
               </button>
             );
           })}
         </div>
-      </section>
 
-      {/* Chart + Color-Coded Bus Move Suggestions */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        <section className="xl:col-span-7 bg-white border border-slate-200 rounded-lg p-6 space-y-4">
-          <div className="flex items-baseline justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => setIsPlaying((p) => !p)}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0B1E3D] bg-white border border-[#CBD5E1] rounded-lg hover:bg-[#F8FAFC] self-start sm:self-auto transition-colors"
+        >
+          {isPlaying ? <Pause className="h-3.5 w-3.5 text-[#0066CC]" /> : <Play className="h-3.5 w-3.5 text-[#0066CC]" />}
+          <span>{isPlaying ? 'Stop day cycle' : 'Play day cycle'}</span>
+        </button>
+      </div>
+
+      {/* Main Chart & Suggested Transfers */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+        <section className="xl:col-span-8 fp-card p-6 flex flex-col">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
             <div>
-              <h3 className="font-display text-base font-semibold text-slate-900">
-                Current vs recommended buses · {activeTimeLabel}
+              <h3 className="font-display text-base font-bold text-[#0B1E3D]">
+                Buses per route · {activeTime.label}
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Gray shows current fixed plan · Blue shows recommended plan
+                Current fixed schedule compared with FleetPulse recommendation
               </p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('optimizer')}
-              className="text-xs font-semibold text-blue-600 hover:underline whitespace-nowrap"
+              className="text-xs font-semibold text-[#0066CC] hover:text-[#0052A3] whitespace-nowrap"
             >
-              Adjust buses
+              Adjust manually →
             </button>
           </div>
-          <div className="h-[260px] w-full">
+          <div className="h-[270px] w-full flex-1">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barGap={6}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                <XAxis dataKey="route" tick={{ fill: '#334155', fontSize: 12, fontWeight: 500 }} axisLine={{ stroke: '#CBD5E1' }} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fill: '#64748B', fontSize: 12 }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ borderRadius: 8, border: '1px solid #CBD5E1', fontSize: 12 }} />
-                <Legend wrapperStyle={{ fontSize: 12, paddingTop: 10 }} />
-                <Bar dataKey="Current" fill="#94A3B8" radius={[4, 4, 0, 0]} maxBarSize={38} />
-                <Bar dataKey="Recommended" fill="#2563EB" radius={[4, 4, 0, 0]} maxBarSize={38} />
+              <BarChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barGap={8}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF4" vertical={false} />
+                <XAxis
+                  dataKey="route"
+                  tick={{ fill: '#334155', fontSize: 12, fontWeight: 600 }}
+                  axisLine={{ stroke: '#CBD5E1' }}
+                  tickLine={false}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fill: '#64748B', fontSize: 12 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  cursor={{ fill: '#F3F6FA' }}
+                  contentStyle={{
+                    borderRadius: 10,
+                    border: '1px solid #CBD5E1',
+                    fontSize: 12,
+                    boxShadow: '0 6px 18px rgba(11,30,61,0.08)',
+                  }}
+                />
+                <Legend wrapperStyle={{ fontSize: 12, paddingTop: 12 }} />
+                <Bar dataKey="Current" fill="#CBD5E1" radius={[5, 5, 0, 0]} maxBarSize={40} />
+                <Bar dataKey="Suggested" fill="#0066CC" radius={[5, 5, 0, 0]} maxBarSize={40} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </section>
 
-        <section className="xl:col-span-5 bg-white border border-slate-200 rounded-lg p-6 space-y-4">
-          <div>
-            <h3 className="font-display text-base font-semibold text-slate-900">
-              Suggested bus moves
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">Simple transfers for {activeTimeLabel}</p>
+        <section className="xl:col-span-4 fp-card p-6 flex flex-col justify-between gap-4">
+          <div className="space-y-4">
+            <div>
+              <h3 className="font-display text-base font-bold text-[#0B1E3D]">
+                Suggested bus moves
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">Rebalancing plan for {activeTime.label}</p>
+            </div>
+
+            {transfers.length === 0 ? (
+              <div className="rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] p-4 text-xs text-[#15803D]">
+                No transfers needed during {activeTime.shortLabel.toLowerCase()}. Every corridor has balanced capacity.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {transfers.map((tr, i) => {
+                  const fromR = routeMap[tr.from];
+                  const toR = routeMap[tr.to];
+                  return (
+                    <div
+                      key={i}
+                      className="rounded-lg bg-[#F6F9FC] border border-[#E6ECF4] px-3.5 py-3 flex items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="flex items-center gap-2 font-semibold text-[#0B1E3D]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: fromR?.color }} />
+                          <span>{fromR?.code}</span>
+                        </span>
+                        <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: toR?.color }} />
+                          <span>{toR?.code}</span>
+                        </span>
+                      </div>
+                      <span className="font-mono text-[#0066CC] font-semibold">
+                        +{tr.count} bus{tr.count > 1 ? 'es' : ''}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
-          {transfers.length === 0 ? (
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 py-10 px-4 text-center text-xs font-medium text-emerald-800">
-              No bus moves needed during {activeTimeLabel}. All routes are balanced.
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {transfers.map((tr, i) => {
-                const fromR = ROUTE_MAP[tr.from];
-                const toR = ROUTE_MAP[tr.to];
-                return (
-                  <div key={i} className="flex items-center justify-between gap-3 p-3.5 rounded-lg bg-blue-50/60 border border-blue-200/80">
-                    <div className="min-w-0">
-                      <div className="text-sm font-bold" style={{ color: fromR?.color }}>
-                        {fromR?.code}
-                      </div>
-                      <div className="text-[11px] text-slate-600 truncate max-w-[100px]">{fromR?.name}</div>
-                    </div>
-                    <div className="flex-1 flex flex-col items-center">
-                      <span className="text-xs font-semibold text-blue-700">
-                        Move {tr.count} bus{tr.count > 1 ? 'es' : ''}
-                      </span>
-                      <div className="w-full flex items-center mt-0.5">
-                        <div className="h-[2.5px] flex-1 bg-blue-600 rounded" />
-                        <ArrowRight className="h-3.5 w-3.5 text-blue-700 -ml-1 shrink-0" />
-                      </div>
-                    </div>
-                    <div className="min-w-0 text-right">
-                      <div className="text-sm font-bold" style={{ color: toR?.color }}>
-                        {toR?.code}
-                      </div>
-                      <div className="text-[11px] text-slate-600 truncate max-w-[100px]">{toR?.name}</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={() => onNavigate('optimizer')}
+            className="w-full py-2.5 text-xs font-semibold text-[#0052A3] bg-[#EBF4FF] rounded-lg hover:bg-[#DBEAFE] transition-colors"
+          >
+            Open Fleet Optimizer
+          </button>
         </section>
       </div>
 
-      {/* Color-Coded 5-Route Summary Table */}
-      <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h3 className="font-display text-base font-semibold text-slate-900">
-            Routes during {activeTimeLabel}
-          </h3>
-          <span className="text-xs text-slate-500">Green = Normal · Amber = Busy · Red = Crowded</span>
+      {/* Corridor Status Table */}
+      <section className="fp-card overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#EDF1F7] flex items-center justify-between gap-2">
+          <div>
+            <h3 className="font-display text-base font-bold text-[#0B1E3D]">
+              Corridor status · {activeTime.label}
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">Select any corridor to inspect its live path on Google Maps</p>
+          </div>
+          <span className="text-xs font-medium text-[#0066CC] hidden sm:inline">View map →</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
-                <th className="py-2.5 px-6 text-left">Route</th>
-                <th className="py-2.5 px-4 text-right">Passengers</th>
-                <th className="py-2.5 px-4 text-right">Current</th>
-                <th className="py-2.5 px-4 text-right">Recommended</th>
-                <th className="py-2.5 px-6 text-left">How full?</th>
+              <tr className="border-b border-[#E2E8F0] bg-[#F8FAFD] text-xs font-semibold text-slate-500">
+                <th className="py-3 px-6 text-left">Corridor</th>
+                <th className="py-3 px-4 text-right">Passengers</th>
+                <th className="py-3 px-4 text-center">Buses (Current → Suggested)</th>
+                <th className="py-3 px-4 text-right">Avg wait</th>
+                <th className="py-3 px-6 text-left">Load</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#EDF1F7]">
               {routeRows.map(({ route, base, opt }) => {
                 const isCrowd = !opt.isDisabled && opt.loadFactorPct >= 95;
                 const isBusy = !opt.isDisabled && opt.loadFactorPct >= 80 && opt.loadFactorPct < 95;
                 const status = opt.isDisabled ? 'Closed' : isCrowd ? 'Crowded' : isBusy ? 'Busy' : 'Normal';
-                const rowBg = opt.isDisabled
-                  ? 'bg-slate-50/50'
-                  : isCrowd
-                    ? 'bg-red-50/35 hover:bg-red-50/60'
-                    : isBusy
-                      ? 'bg-amber-50/30 hover:bg-amber-50/60'
-                      : 'hover:bg-emerald-50/40';
-                const barColor = opt.isDisabled ? 'bg-slate-300' : isCrowd ? 'bg-red-500' : isBusy ? 'bg-amber-500' : 'bg-emerald-500';
-                const textColor = opt.isDisabled ? 'text-slate-500' : isCrowd ? 'text-red-700 font-semibold' : isBusy ? 'text-amber-700 font-semibold' : 'text-emerald-700 font-medium';
+                const dotColor = opt.isDisabled ? 'bg-slate-400' : isCrowd ? 'bg-[#DC2626]' : isBusy ? 'bg-[#D97706]' : 'bg-[#16A34A]';
+                const statusText = opt.isDisabled ? 'text-slate-500' : isCrowd ? 'text-[#B91C1C]' : isBusy ? 'text-[#B45309]' : 'text-[#15803D]';
+                const delta = opt.buses - base.buses;
                 return (
                   <tr
                     key={route.id}
                     onClick={() => onNavigate('network')}
-                    className={`${rowBg} cursor-pointer transition-colors`}
+                    className="hover:bg-[#F5F9FF] cursor-pointer transition-colors"
                   >
-                    <td className="py-3 px-6 font-medium text-slate-900">
-                      <span className="inline-flex items-center gap-2.5">
-                        <span className="w-3 h-3 rounded-sm shrink-0" style={{ backgroundColor: route.color }} />
-                        <span>{route.code} · {route.name}</span>
-                      </span>
+                    <td className="py-3.5 px-6">
+                      <div className="flex items-start gap-2.5">
+                        <span
+                          className="w-2.5 h-2.5 rounded-sm shrink-0 mt-1.5"
+                          style={{ backgroundColor: route.color }}
+                        />
+                        <div className="min-w-0">
+                          <div className="font-semibold text-[#0B1E3D]">
+                            {route.code} · {route.name}
+                          </div>
+                          <div className="text-xs text-slate-500 truncate max-w-xs">{route.corridor}</div>
+                        </div>
+                      </div>
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-700">
+                    <td className="py-3.5 px-4 text-right font-mono tabular-nums font-medium text-[#0B1E3D]">
                       {opt.isDisabled ? '—' : opt.effectiveDemand.toLocaleString()}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-500">{base.buses}</td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-blue-700">
-                      {opt.buses}
+                    <td className="py-3.5 px-4 text-center font-mono tabular-nums whitespace-nowrap">
+                      <span className="text-slate-400">{base.buses}</span>
+                      <span className="mx-1.5 text-slate-300">→</span>
+                      <span className="font-bold text-[#0066CC]">{opt.buses}</span>
+                      {!opt.isDisabled && delta !== 0 && (
+                        <span className={`ml-2 text-[11px] font-semibold ${delta > 0 ? 'text-[#0066CC]' : 'text-slate-500'}`}>
+                          ({delta > 0 ? `+${delta}` : delta})
+                        </span>
+                      )}
                     </td>
-                    <td className="py-3 px-6 min-w-[200px]">
+                    <td className="py-3.5 px-4 text-right font-mono tabular-nums text-slate-700">
+                      {opt.isDisabled ? '—' : `${opt.avgWaitMin} min`}
+                    </td>
+                    <td className="py-3.5 px-6 min-w-[210px]">
                       {opt.isDisabled ? (
-                        <span className="text-xs text-slate-500">Closed</span>
+                        <span className="text-xs font-medium text-slate-500">Closed</span>
                       ) : (
                         <div className="flex items-center gap-3">
-                          <div className="flex-1 h-2.5 bg-slate-200/70 rounded-full overflow-hidden">
+                          <div className="w-24 h-2 bg-slate-200/80 rounded-full overflow-hidden">
                             <div
-                              className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+                              className={`h-full rounded-full transition-all duration-300 ${dotColor}`}
                               style={{ width: `${Math.min(100, opt.loadFactorPct)}%` }}
                             />
                           </div>
-                          <span className={`text-xs w-28 text-right ${textColor}`}>
+                          <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${statusText}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
                             {status} ({opt.loadFactorPct}%)
                           </span>
                         </div>

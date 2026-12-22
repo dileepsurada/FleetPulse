@@ -15,26 +15,32 @@ export const TIME_WINDOW_MAP: Record<TimeWindowId, TimeWindowMeta> = TIME_WINDOW
   {} as Record<TimeWindowId, TimeWindowMeta>
 );
 
-// 18 stops positioned along real Portland, OR corridors for clean OSM rendering
+// 24 stops across Greater Visakhapatnam and surrounding towns (coordinates grounded from search)
 export const BUS_STOPS: BusStop[] = [
-  { id: 'S01', name: 'Central Station', lat: 45.5236, lng: -122.6775, zone: 'Downtown', isHub: true },
-  { id: 'S02', name: 'Pearl District', lat: 45.5284, lng: -122.6838, zone: 'Downtown' },
-  { id: 'S03', name: 'Riverfront Quay', lat: 45.5192, lng: -122.6708, zone: 'Waterfront' },
-  { id: 'S04', name: 'Burnside Market', lat: 45.5230, lng: -122.6602, zone: 'Inner East' },
-  { id: 'S05', name: 'Civic Plaza', lat: 45.5153, lng: -122.6789, zone: 'Downtown', isHub: true },
-  { id: 'S06', name: 'Museum Quarter', lat: 45.5162, lng: -122.6841, zone: 'West End' },
-  { id: 'S07', name: 'Goose Hollow', lat: 45.5205, lng: -122.6948, zone: 'West End' },
-  { id: 'S08', name: 'St. Johns Overpass', lat: 45.5378, lng: -122.6912, zone: 'Northwest' },
-  { id: 'S09', name: 'Eastbridge Hub', lat: 45.5256, lng: -122.6480, zone: 'Inner East', isHub: true },
-  { id: 'S10', name: 'Laurelhurst Park', lat: 45.5218, lng: -122.6285, zone: 'Eastside' },
-  { id: 'S11', name: 'Hollywood Transit', lat: 45.5349, lng: -122.6238, zone: 'Northeast' },
-  { id: 'S12', name: 'Tech Park Terminal', lat: 45.5396, lng: -122.6495, zone: 'Northeast', isHub: true },
-  { id: 'S13', name: 'North Depot', lat: 45.5458, lng: -122.6652, zone: 'North' },
-  { id: 'S14', name: 'Hawthorne Row', lat: 45.5122, lng: -122.6524, zone: 'Southeast' },
-  { id: 'S15', name: 'University Commons', lat: 45.5110, lng: -122.6836, zone: 'South', isHub: true },
-  { id: 'S16', name: 'South Waterfront', lat: 45.5021, lng: -122.6716, zone: 'South' },
-  { id: 'S17', name: 'Sellwood Bridge', lat: 45.4956, lng: -122.6624, zone: 'Southeast' },
-  { id: 'S18', name: 'Division Medical', lat: 45.5048, lng: -122.6362, zone: 'Southeast' },
+  { id: 'S01', name: 'RTC Complex (Dwaraka)', lat: 17.7237, lng: 83.3072, zone: 'Central', isHub: true },
+  { id: 'S02', name: 'Maddilapalem', lat: 17.7382, lng: 83.3230, zone: 'Central East', isHub: true },
+  { id: 'S03', name: 'Jagadamba Centre', lat: 17.7124, lng: 83.3030, zone: 'Old Town', isHub: true },
+  { id: 'S04', name: 'RK Beach', lat: 17.7142, lng: 83.3236, zone: 'Coastal' },
+  { id: 'S05', name: 'Siripuram', lat: 17.7204, lng: 83.3168, zone: 'Central' },
+  { id: 'S06', name: 'Vizag Railway Station', lat: 17.7221, lng: 83.2897, zone: 'Central West', isHub: true },
+  { id: 'S07', name: 'Gurudwara Junction', lat: 17.7275, lng: 83.2980, zone: 'Central' },
+  { id: 'S08', name: 'Kancharapalem', lat: 17.7300, lng: 83.2779, zone: 'West' },
+  { id: 'S09', name: 'NAD X Road', lat: 17.7424, lng: 83.2366, zone: 'West Hub', isHub: true },
+  { id: 'S10', name: 'MVP Colony', lat: 17.7423, lng: 83.3357, zone: 'East' },
+  { id: 'S11', name: 'Hanumanthuwaka', lat: 17.7604, lng: 83.3301, zone: 'North East' },
+  { id: 'S12', name: 'Sagarnagar', lat: 17.7652, lng: 83.3562, zone: 'Coastal' },
+  { id: 'S13', name: 'Rushikonda', lat: 17.8025, lng: 83.3853, zone: 'Coastal IT' },
+  { id: 'S14', name: 'Madhurawada', lat: 17.8102, lng: 83.3540, zone: 'North IT', isHub: true },
+  { id: 'S15', name: 'Bheemili', lat: 17.8904, lng: 83.4555, zone: 'Outer Coastal' },
+  { id: 'S16', name: 'Tagarapuvalasa', lat: 17.9311, lng: 83.4289, zone: 'Outer North' },
+  { id: 'S17', name: 'Simhachalam', lat: 17.7726, lng: 83.2434, zone: 'Northwest' },
+  { id: 'S18', name: 'Pendurthi', lat: 17.8333, lng: 83.2000, zone: 'Outer NW' },
+  { id: 'S19', name: 'Kothavalasa', lat: 17.8917, lng: 83.1859, zone: 'Satellite NW' },
+  { id: 'S20', name: 'Vizag Airport (VTZ)', lat: 17.7212, lng: 83.2245, zone: 'West' },
+  { id: 'S21', name: 'Gajuwaka', lat: 17.7000, lng: 83.2167, zone: 'Industrial', isHub: true },
+  { id: 'S22', name: 'Steel Plant', lat: 17.6128, lng: 83.1919, zone: 'South Industrial' },
+  { id: 'S23', name: 'Kurmannapalem', lat: 17.6850, lng: 83.1675, zone: 'Industrial West' },
+  { id: 'S24', name: 'Anakapalle', lat: 17.6913, lng: 83.0039, zone: 'Satellite SW' },
 ];
 
 export const STOP_MAP: Record<string, BusStop> = BUS_STOPS.reduce(
@@ -45,87 +51,87 @@ export const STOP_MAP: Record<string, BusStop> = BUS_STOPS.reduce(
   {} as Record<string, BusStop>
 );
 
-// 5 interconnected bus routes summing to 20 baseline buses (rigid 4 buses/route fixed allocation)
+// 5 interconnected Visakhapatnam corridors summing to 20 baseline buses (rigid 4 buses/route fixed allocation)
 export const BUS_ROUTES: BusRoute[] = [
   {
     id: 'R1',
     code: 'R1',
-    name: 'Central–Tech Express',
-    corridor: 'Downtown · Inner East · Tech Park',
-    color: '#2563EB', // Royal Blue
-    stopIds: ['S01', 'S04', 'S09', 'S12', 'S13', 'S02', 'S01'],
-    distanceKm: 11.4,
-    travelDurationMin: 28,
+    name: 'Anakapalle–RTC Express',
+    corridor: 'Anakapalle · Kurmannapalem · Gajuwaka · NAD · RTC Complex',
+    color: '#2563EB', // Cobalt Blue
+    stopIds: ['S24', 'S23', 'S21', 'S20', 'S09', 'S08', 'S06', 'S01'],
+    distanceKm: 34.5,
+    travelDurationMin: 32,
     roundTripDurationMin: 64,
     minBuses: 2,
     baselineBuses: 4,
     importance: 'High',
     repositioningMin: 12,
-    description: 'High-volume commuter trunk linking Central Station and Eastbridge with the northeast Tech Park campus.',
+    description: 'High-volume industrial commuter trunk linking Anakapalle, Kurmannapalem, Gajuwaka, and NAD Junction with RTC Complex.',
   },
   {
     id: 'R2',
     code: 'R2',
-    name: 'University–Civic Line',
-    corridor: 'University · Civic Plaza · Pearl',
+    name: 'RK Beach–Bheemili Coastal',
+    corridor: 'Jagadamba · RK Beach · MVP · Rushikonda · Bheemili',
     color: '#0D9488', // Deep Teal
-    stopIds: ['S16', 'S15', 'S05', 'S06', 'S07', 'S02', 'S01'],
-    distanceKm: 9.2,
-    travelDurationMin: 24,
+    stopIds: ['S03', 'S04', 'S05', 'S01', 'S02', 'S10', 'S12', 'S13', 'S15'],
+    distanceKm: 29.8,
+    travelDurationMin: 28,
     roundTripDurationMin: 56,
     minBuses: 2,
     baselineBuses: 4,
     importance: 'High',
     repositioningMin: 10,
-    description: 'Student and office corridor feeding Civic Plaza, Museum Quarter, and downtown rail transfers.',
+    description: 'Scenic coastal and campus corridor connecting Jagadamba, RK Beach, MVP Colony, Rushikonda IT SEZ, and Bheemili.',
   },
   {
     id: 'R3',
     code: 'R3',
-    name: 'Eastside Arterial',
-    corridor: 'Civic Plaza · Hawthorne · Hollywood',
-    color: '#EA580C', // Vivid Orange
-    stopIds: ['S05', 'S03', 'S14', 'S18', 'S10', 'S11', 'S09'],
-    distanceKm: 13.6,
-    travelDurationMin: 34,
-    roundTripDurationMin: 76,
+    name: 'Madhurawada IT Corridor',
+    corridor: 'RTC Complex · Maddilapalem · Hanumanthuwaka · Madhurawada · Tagarapuvalasa',
+    color: '#EA580C', // Burnt Orange
+    stopIds: ['S01', 'S07', 'S02', 'S11', 'S14', 'S16'],
+    distanceKm: 28.4,
+    travelDurationMin: 36,
+    roundTripDurationMin: 74,
     minBuses: 2,
     baselineBuses: 4,
     importance: 'Medium',
-    repositioningMin: 16,
-    description: 'Crosstown connector serving residential neighborhoods, medical centers, and Eastbridge interchange.',
+    repositioningMin: 15,
+    description: 'NH-16 and BRTS arterial serving residential suburbs, colleges, Madhurawada, and Tagarapuvalasa.',
   },
   {
     id: 'R4',
     code: 'R4',
-    name: 'Riverfront Connector',
-    corridor: 'North Depot · Central · Sellwood',
-    color: '#7C3AED', // Violet
-    stopIds: ['S13', 'S01', 'S03', 'S05', 'S15', 'S16', 'S17'],
-    distanceKm: 10.8,
-    travelDurationMin: 27,
-    roundTripDurationMin: 60,
+    name: 'Simhachalam–Kothavalasa Line',
+    corridor: 'Jagadamba · Railway Stn · NAD · Simhachalam · Pendurthi · Kothavalasa',
+    color: '#7C3AED', // Deep Violet
+    stopIds: ['S03', 'S01', 'S06', 'S09', 'S17', 'S18', 'S19'],
+    distanceKm: 27.6,
+    travelDurationMin: 30,
+    roundTripDurationMin: 62,
     minBuses: 2,
     baselineBuses: 4,
     importance: 'Medium',
     repositioningMin: 14,
-    description: 'North–south riverfront corridor carrying steady midday shoppers, commuters, and weekend riders.',
+    description: 'Northwest corridor linking central Vizag and the railway junction to Simhachalam, Pendurthi, and Kothavalasa.',
   },
   {
     id: 'R5',
     code: 'R5',
-    name: 'Northwest Loop',
-    corridor: 'Central · Pearl · St. Johns · Depot',
-    color: '#0891B2', // Bright Cyan-Teal
-    stopIds: ['S01', 'S02', 'S08', 'S13', 'S12'],
-    distanceKm: 8.5,
-    travelDurationMin: 22,
-    roundTripDurationMin: 50,
+    name: 'Steel Plant–Airport Loop',
+    corridor: 'Maddilapalem · RTC Complex · Airport · Gajuwaka · Steel Plant',
+    color: '#0891B2', // Cyan-Teal
+    stopIds: ['S02', 'S01', 'S07', 'S08', 'S20', 'S21', 'S23', 'S22'],
+    distanceKm: 26.2,
+    travelDurationMin: 26,
+    roundTripDurationMin: 54,
     minBuses: 1,
     baselineBuses: 4,
     importance: 'Standard',
     repositioningMin: 12,
-    description: 'Lower-density industrial and northwest residential shuttle with off-peak surplus capacity.',
+    description: 'South industrial shuttle tying Maddilapalem, Vizag Airport, Gajuwaka, and Visakhapatnam Steel Plant.',
   },
 ];
 
@@ -154,35 +160,76 @@ export const DEFAULT_SCENARIO: ScenarioConfig = {
   peakSurgeMode: false,
   targetDayType: 'weekday',
   disabledRouteIds: [],
-  costPerKm: 4.2,
+  costPerKm: 48,
   maxRepositionPenalty: 0.45,
 };
 
 // Map stops to routes that serve them (for shared stop identification and graph topology)
-export function getRoutesForStop(stopId: string): BusRoute[] {
-  return BUS_ROUTES.filter((r) => r.stopIds.includes(stopId));
+export function getRoutesForStop(stopId: string, routes: BusRoute[] = BUS_ROUTES): BusRoute[] {
+  return routes.filter((r) => r.stopIds.includes(stopId));
 }
 
-export function getSharedStops(): Array<{ stop: BusStop; routes: BusRoute[] }> {
-  return BUS_STOPS.map((stop) => ({
-    stop,
-    routes: getRoutesForStop(stop.id),
-  })).filter((item) => item.routes.length >= 2);
+export function getSharedStops(
+  stops: BusStop[] = BUS_STOPS,
+  routes: BusRoute[] = BUS_ROUTES
+): Array<{ stop: BusStop; routes: BusRoute[] }> {
+  return stops
+    .map((stop) => ({
+      stop,
+      routes: getRoutesForStop(stop.id, routes),
+    }))
+    .filter((item) => item.routes.length >= 2);
 }
 
 // Connected routes via shared stops (used for disruption spillover)
-export function getConnectedRouteIds(routeId: string): string[] {
-  const target = ROUTE_MAP[routeId];
+export function getConnectedRouteIds(routeId: string, routes: BusRoute[] = BUS_ROUTES): string[] {
+  const target = routes.find((r) => r.id === routeId);
   if (!target) return [];
   const connected = new Set<string>();
   target.stopIds.forEach((stopId) => {
-    BUS_ROUTES.forEach((r) => {
+    routes.forEach((r) => {
       if (r.id !== routeId && r.stopIds.includes(stopId)) {
         connected.add(r.id);
       }
     });
   });
   return Array.from(connected);
+}
+
+/**
+ * Estimates one-way road distance (km) along an ordered sequence of stops using
+ * Haversine distance multiplied by a 1.28 urban road factor.
+ */
+export function estimateRouteDistanceKm(stopIds: string[], stops: BusStop[]): number {
+  const stopLookup: Record<string, BusStop> = {};
+  stops.forEach((s) => {
+    stopLookup[s.id] = s;
+  });
+  let straightKm = 0;
+  for (let i = 0; i < stopIds.length - 1; i++) {
+    const a = stopLookup[stopIds[i]];
+    const b = stopLookup[stopIds[i + 1]];
+    if (!a || !b) continue;
+    const toRad = (deg: number) => (deg * Math.PI) / 180;
+    const dLat = toRad(b.lat - a.lat);
+    const dLng = toRad(b.lng - a.lng);
+    const h =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    straightKm += 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  }
+  return Math.max(2.0, Number((straightKm * 1.28).toFixed(1)));
+}
+
+export function buildCorridorLabel(stopIds: string[], stops: BusStop[]): string {
+  const stopLookup: Record<string, BusStop> = {};
+  stops.forEach((s) => {
+    stopLookup[s.id] = s;
+  });
+  const names = stopIds.map((id) => stopLookup[id]?.name.replace(/\s*\(.*?\)\s*/g, '').trim()).filter(Boolean);
+  if (names.length <= 5) return names.join(' · ');
+  const step = (names.length - 1) / 4;
+  return [0, 1, 2, 3, 4].map((i) => names[Math.round(i * step)]).join(' · ');
 }
 
 // Deterministic seeded PRNG (Mulberry32) so synthetic datasets stay reproducible
@@ -203,12 +250,12 @@ function gaussianNoise(rng: () => number): number {
 }
 
 /**
- * Documented Synthetic Demand Assumptions:
+ * Documented Synthetic Demand Assumptions (Visakhapatnam Metro):
  * - 56 historical days (42 training / 14 held-out chronological test)
- * - Route R1 (Central–Tech Express) & R2 (University–Civic) carry heavy weekday morning/evening peaks
- * - Route R3 (Eastside Arterial) peaks moderately during afternoon & evening
- * - Route R4 (Riverfront Connector) grows on weekends with recreational travel
- * - Route R5 (Northwest Loop) has lower overall demand, making it a strong reallocation donor
+ * - Route R1 (Anakapalle–RTC Express) & R2 (RK Beach–Bheemili Coastal) carry heavy weekday morning/evening peaks
+ * - Route R3 (Madhurawada IT Corridor) peaks moderately during afternoon & evening
+ * - Route R4 (Simhachalam–Kothavalasa Line) grows on weekends with temple and suburban travel
+ * - Route R5 (Steel Plant–Airport Loop) has lower midday demand, making it a strong reallocation donor
  */
 const BASE_DEMAND_TABLE: Record<string, Record<TimeWindowId, { weekday: number; weekend: number }>> = {
   R1: {
@@ -243,7 +290,27 @@ const BASE_DEMAND_TABLE: Record<string, Record<TimeWindowId, { weekday: number; 
   },
 };
 
-export function generateSyntheticDemand(totalDays = 56, seed = 20261222): DemandRecord[] {
+function getDefaultRouteDemand(route: BusRoute, twId: TimeWindowId, isWeekend: boolean): number {
+  const entry = BASE_DEMAND_TABLE[route.id]?.[twId];
+  if (entry) return isWeekend ? entry.weekend : entry.weekday;
+  // Deterministic profile for admin-created routes scaled by priority & stop count
+  const importanceScale = route.importance === 'High' ? 1.25 : route.importance === 'Medium' ? 0.95 : 0.72;
+  const stopScale = Math.min(1.4, Math.max(0.75, route.stopIds.length / 6));
+  const windowProfile: Record<TimeWindowId, { weekday: number; weekend: number }> = {
+    morning: { weekday: 440, weekend: 220 },
+    afternoon: { weekday: 380, weekend: 360 },
+    evening: { weekday: 460, weekend: 280 },
+    night: { weekday: 140, weekend: 120 },
+  };
+  const base = isWeekend ? windowProfile[twId].weekend : windowProfile[twId].weekday;
+  return Math.round(base * importanceScale * stopScale);
+}
+
+export function generateSyntheticDemand(
+  totalDays = 56,
+  seed = 20261222,
+  routes: BusRoute[] = BUS_ROUTES
+): DemandRecord[] {
   const rng = createRng(seed);
   const records: DemandRecord[] = [];
   const startDate = new Date('2026-10-26T00:00:00Z');
@@ -270,11 +337,9 @@ export function generateSyntheticDemand(totalDays = 56, seed = 20261222): Demand
     // Correlated daily weather/event shock across network
     const dailyShock = 1 + gaussianNoise(rng) * 0.045;
 
-    for (const route of BUS_ROUTES) {
+    for (const route of routes) {
       for (const tw of TIME_WINDOWS) {
-        const base = isWeekend
-          ? BASE_DEMAND_TABLE[route.id][tw.id].weekend
-          : BASE_DEMAND_TABLE[route.id][tw.id].weekday;
+        const base = getDefaultRouteDemand(route, tw.id, isWeekend);
         const routeNoise = 1 + gaussianNoise(rng) * 0.068;
         const count = Math.max(
           45,

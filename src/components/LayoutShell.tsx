@@ -1,15 +1,21 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  AlertCircle,
+  AlertTriangle,
   BarChart3,
+  Bell,
   Bus,
+  CheckCircle2,
   Download,
   LayoutDashboard,
   Map as MapIcon,
   Menu,
+  Settings2,
   SlidersHorizontal,
   TrendingUp,
   X,
 } from 'lucide-react';
+import { OperationalAlert } from '../lib/alerts';
 import { ScenarioConfig, ScreenId } from '../types/transit';
 
 interface LayoutShellProps {
@@ -18,16 +24,26 @@ interface LayoutShellProps {
   scenario: ScenarioConfig;
   datasetSourceLabel: string;
   onExportAllocation: () => void;
+  alerts: OperationalAlert[];
+  dismissedAlertIds: Record<string, boolean>;
+  onDismissAlert: (id: string) => void;
+  onResetDismissedAlerts: () => void;
   children: React.ReactNode;
 }
 
-const NAV_ITEMS: Array<{ id: ScreenId; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'forecast', label: 'Demand Prediction', icon: TrendingUp },
-  { id: 'network', label: 'Route Map', icon: MapIcon },
-  { id: 'optimizer', label: 'Fleet Optimizer', icon: Bus },
-  { id: 'simulator', label: 'Simulator', icon: SlidersHorizontal },
-  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+const NAV_ITEMS: Array<{
+  id: ScreenId;
+  label: string;
+  subtitle: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { id: 'overview', label: 'Overview', subtitle: 'Daily fleet summary & suggested moves', icon: LayoutDashboard },
+  { id: 'forecast', label: 'Demand Prediction', subtitle: 'Ridership forecasts & accuracy checks', icon: TrendingUp },
+  { id: 'network', label: 'Route Map', subtitle: 'Live Visakhapatnam corridors on Google Maps', icon: MapIcon },
+  { id: 'optimizer', label: 'Fleet Optimizer', subtitle: 'Fine-tune buses per route & time period', icon: Bus },
+  { id: 'simulator', label: 'Simulator', subtitle: 'Test surges, closures, and fleet sizes', icon: SlidersHorizontal },
+  { id: 'analytics', label: 'Analytics', subtitle: 'Before-and-after performance report', icon: BarChart3 },
+  { id: 'manage', label: 'Manage Routes', subtitle: 'Edit areas, bus stops, and corridor routes', icon: Settings2 },
 ];
 
 export const LayoutShell: React.FC<LayoutShellProps> = ({
@@ -36,42 +52,66 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   scenario,
   datasetSourceLabel,
   onExportAllocation,
+  alerts,
+  dismissedAlertIds,
+  onDismissAlert,
+  onResetDismissedAlerts,
   children,
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const alertMenuRef = useRef<HTMLDivElement | null>(null);
   const currentMeta = NAV_ITEMS.find((item) => item.id === activeScreen) ?? NAV_ITEMS[0];
+
+  const activeAlerts = alerts.filter((a) => !dismissedAlertIds[a.id]);
+  const dismissedCount = alerts.length - activeAlerts.length;
+  const criticalCount = activeAlerts.filter((a) => a.severity === 'critical').length;
+  const topAlert = activeAlerts[0] ?? null;
+
+  useEffect(() => {
+    if (!alertsOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (alertMenuRef.current && !alertMenuRef.current.contains(event.target as Node)) {
+        setAlertsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [alertsOpen]);
 
   const handleNav = (id: ScreenId) => {
     onSelectScreen(id);
     setMobileOpen(false);
+    setAlertsOpen(false);
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-[#0B1224] text-slate-200 border-r border-slate-800/80">
-      <div className="flex h-16 items-center justify-between px-6 border-b border-slate-800/80">
+    <div className="flex h-full flex-col bg-white text-[#0B1E3D] border-r border-[#E2E8F0]">
+      {/* Seamless white brand header featuring the FleetPulse logo */}
+      <div className="flex items-center justify-between px-5 py-4 border-b border-[#EDF1F7]">
         <button
           type="button"
           onClick={() => handleNav('overview')}
-          className="flex items-center gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+          className="flex items-center gap-2.5 text-left group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0066CC] rounded-lg"
         >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
-            <rect width="24" height="24" rx="6" fill="url(#fpGrad)" />
-            <path d="M4 13H7.5L10 7.5L13.5 16.5L16 11.5H20" stroke="#FFFFFF" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
-            <defs>
-              <linearGradient id="fpGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#2563EB" />
-                <stop offset="1" stopColor="#0D9488" />
-              </linearGradient>
-            </defs>
-          </svg>
-          <span className="font-display text-base font-bold tracking-tight text-white whitespace-nowrap">
-            FLEETPULSE
-          </span>
+          <img
+            src="/assets/aistudio/only_logo_221b446f.png"
+            alt="FleetPulse logo"
+            className="h-10 w-auto object-contain shrink-0 transition-transform duration-200 group-hover:scale-[1.03]"
+          />
+          <div className="min-w-0 leading-tight">
+            <div className="font-display text-[16px] font-bold tracking-tight text-[#0B1E3D] whitespace-nowrap">
+              Fleet<span className="text-[#0066CC]">Pulse</span>
+            </div>
+            <div className="text-[10px] font-medium text-slate-500 whitespace-nowrap">
+              Visakhapatnam Transit
+            </div>
+          </div>
         </button>
         <button
           type="button"
           onClick={() => setMobileOpen(false)}
-          className="lg:hidden p-1.5 text-slate-400 hover:text-white rounded-md"
+          className="lg:hidden p-1.5 text-slate-400 hover:text-[#0B1E3D] rounded-md"
           aria-label="Close menu"
         >
           <X className="h-5 w-5" />
@@ -87,87 +127,291 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               key={item.id}
               type="button"
               onClick={() => handleNav(item.id)}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+              className={`w-full flex items-center gap-3 px-3 py-2.5 text-[13.5px] font-medium rounded-lg transition-all whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0066CC] ${
                 active
-                  ? 'bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-sm'
-                  : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                  ? 'bg-[#EBF4FF] text-[#0052A3] shadow-[inset_0_0_0_1px_rgba(0,102,204,0.14)]'
+                  : 'text-slate-600 hover:bg-[#F4F7FB] hover:text-[#0B1E3D]'
               }`}
             >
-              <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
+              <Icon
+                className={`h-[18px] w-[18px] shrink-0 transition-colors ${
+                  active ? 'text-[#0066CC]' : 'text-slate-400'
+                }`}
+              />
               <span className="truncate">{item.label}</span>
             </button>
           );
         })}
       </nav>
 
-      {/* Simple Color Guide so users immediately understand the whole app */}
-      <div className="mx-3 mb-3 rounded-lg bg-slate-900/90 border border-slate-800 px-3.5 py-3 space-y-2">
-        <div className="text-[11px] font-medium text-slate-400">Color guide</div>
-        <div className="grid grid-cols-2 gap-y-1.5 gap-x-2 text-[11px] text-slate-300">
-          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 shrink-0" />Normal</span>
-          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-amber-500 shrink-0" />Busy</span>
-          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-red-500 shrink-0" />Crowded</span>
-          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-blue-500 shrink-0" />Recommended</span>
+      {/* Clean status key and fleet context */}
+      <div className="px-5 py-4 border-t border-[#EDF1F7] bg-[#FAFCFF] space-y-3 text-[11px]">
+        <div className="space-y-2">
+          <div className="text-slate-500 font-semibold">Load status key</div>
+          <div className="grid grid-cols-2 gap-y-1.5 gap-x-2 text-slate-600 font-medium">
+            <span className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#16A34A]" />
+              Normal
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#D97706]" />
+              Busy
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#DC2626]" />
+              Crowded
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#0066CC]" />
+              Suggested
+            </span>
+          </div>
         </div>
-      </div>
 
-      <div className="px-5 py-3.5 border-t border-slate-800/80 space-y-1.5 text-[11px] text-slate-400">
-        <div className="tabular-nums text-slate-300">
-          {scenario.fleetSize} buses · {scenario.busCapacity} seats · {scenario.targetDayType === 'weekday' ? 'Weekday' : 'Weekend'}
-        </div>
-        <div className="text-slate-500 truncate" title={datasetSourceLabel}>
-          {datasetSourceLabel}
-        </div>
-        <div className="pt-1 text-slate-500">
-          Built by <span className="text-teal-400 font-medium">NEXUS</span>
+        <div className="pt-3 border-t border-[#E6ECF4] space-y-1">
+          <div className="tabular-nums font-semibold text-[#0B1E3D]">
+            {scenario.fleetSize} buses · {scenario.busCapacity} seats each
+          </div>
+          <div className="text-slate-500 truncate" title={datasetSourceLabel}>
+            {datasetSourceLabel}
+          </div>
+          <div className="text-slate-400 pt-1">Team NEXUS · Vizag Metro</div>
         </div>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F1F5F9] text-slate-900">
-      <aside className="hidden lg:block w-60 shrink-0 sticky top-0 h-screen">
+    <div className="min-h-screen flex bg-[#F3F6FA] text-[#0B1E3D]">
+      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
         {sidebarContent}
       </aside>
 
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-slate-950/60" onClick={() => setMobileOpen(false)} aria-hidden="true" />
-          <aside className="relative w-60 max-w-[82vw] h-full z-10">{sidebarContent}</aside>
+          <div
+            className="fixed inset-0 bg-[#0B1E3D]/40 backdrop-blur-[1px]"
+            onClick={() => setMobileOpen(false)}
+            aria-hidden="true"
+          />
+          <aside className="relative w-64 max-w-[82vw] h-full z-10 shadow-xl">{sidebarContent}</aside>
         </div>
       )}
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-sm border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-16 bg-white/95 border-b border-[#E2E8F0] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 -ml-2 text-slate-600 hover:text-slate-900 rounded-md"
+              className="lg:hidden p-2 -ml-2 text-slate-600 hover:text-[#0B1E3D] hover:bg-[#F3F6FA] rounded-lg"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <h1 className="font-display font-semibold text-slate-900 text-lg truncate">
-              {currentMeta.label}
-            </h1>
+            <img
+              src="/assets/aistudio/only_logo_221b446f.png"
+              alt=""
+              aria-hidden="true"
+              className="lg:hidden h-7 w-auto object-contain shrink-0"
+            />
+            <div className="min-w-0">
+              <h1 className="font-display font-bold text-[#0B1E3D] text-[17px] leading-tight truncate">
+                {currentMeta.label}
+              </h1>
+              <p className="hidden sm:block text-xs text-slate-500 truncate">{currentMeta.subtitle}</p>
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onExportAllocation}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>Download Plan</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Operational Alerts Bell & Dropdown */}
+            <div className="relative" ref={alertMenuRef}>
+              <button
+                type="button"
+                onClick={() => setAlertsOpen((open) => !open)}
+                className="relative inline-flex items-center justify-center h-9 w-9 rounded-lg border border-[#CBD5E1] bg-white text-[#0B1E3D] hover:bg-[#F3F6FA] transition-colors"
+                aria-label={`Alerts (${activeAlerts.length} active)`}
+                aria-expanded={alertsOpen}
+              >
+                <Bell className="h-4 w-4 text-slate-600" />
+                {activeAlerts.length > 0 && (
+                  <span
+                    className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold text-white flex items-center justify-center ring-2 ring-white ${
+                      criticalCount > 0 ? 'bg-[#DC2626]' : 'bg-[#D97706]'
+                    }`}
+                  >
+                    {activeAlerts.length}
+                  </span>
+                )}
+              </button>
+
+              {alertsOpen && (
+                <div className="absolute right-0 mt-2 w-[340px] sm:w-[390px] max-w-[90vw] bg-white border border-[#DCE4EF] rounded-xl shadow-[0_14px_38px_rgba(11,30,61,0.14)] z-50 overflow-hidden">
+                  <div className="px-4 py-3 border-b border-[#EDF1F7] bg-[#F8FAFD] flex items-center justify-between gap-2">
+                    <div>
+                      <div className="text-xs font-bold text-[#0B1E3D]">Action Alerts</div>
+                      <div className="text-[11px] text-slate-500">
+                        {activeAlerts.length > 0
+                          ? `${activeAlerts.length} action${activeAlerts.length === 1 ? '' : 's'} recommended`
+                          : 'No urgent actions right now'}
+                      </div>
+                    </div>
+                    {dismissedCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={onResetDismissedAlerts}
+                        className="text-[11px] font-semibold text-[#0066CC] hover:underline"
+                      >
+                        Show dismissed ({dismissedCount})
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="max-h-[360px] overflow-y-auto divide-y divide-[#EDF1F7]">
+                    {activeAlerts.length === 0 ? (
+                      <div className="px-4 py-7 text-center space-y-1.5">
+                        <CheckCircle2 className="h-6 w-6 text-[#16A34A] mx-auto" />
+                        <div className="text-xs font-semibold text-[#0B1E3D]">Fleet is running smoothly</div>
+                        <p className="text-[11px] text-slate-500">
+                          No critical overcrowding, closures, or budget warnings detected.
+                        </p>
+                      </div>
+                    ) : (
+                      activeAlerts.map((alert) => {
+                        const isCritical = alert.severity === 'critical';
+                        return (
+                          <div
+                            key={alert.id}
+                            className={`px-4 py-3.5 flex gap-3 items-start ${
+                              isCritical ? 'bg-[#FEF2F2]/40' : 'bg-[#FFFBEB]/40'
+                            }`}
+                          >
+                            {isCritical ? (
+                              <AlertCircle className="h-4 w-4 text-[#DC2626] shrink-0 mt-0.5" />
+                            ) : (
+                              <AlertTriangle className="h-4 w-4 text-[#D97706] shrink-0 mt-0.5" />
+                            )}
+                            <div className="flex-1 min-w-0 space-y-1.5">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="text-xs font-bold text-[#0B1E3D] leading-snug">
+                                  {alert.title}
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => onDismissAlert(alert.id)}
+                                  className="text-slate-400 hover:text-[#0B1E3D] p-0.5 -m-0.5 rounded"
+                                  aria-label={`Dismiss ${alert.title}`}
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                              <p className="text-[11px] text-slate-600 leading-relaxed">{alert.message}</p>
+                              <button
+                                type="button"
+                                onClick={() => handleNav(alert.targetScreen)}
+                                className={`inline-flex items-center px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors ${
+                                  isCritical
+                                    ? 'bg-[#DC2626] text-white hover:bg-[#B91C1C]'
+                                    : 'bg-[#0066CC] text-white hover:bg-[#0052A3]'
+                                }`}
+                              >
+                                {alert.actionLabel}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {activeScreen !== 'network' && (
+              <button
+                type="button"
+                onClick={() => handleNav('network')}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0052A3] bg-[#EBF4FF] border border-[#BFDBFE] rounded-lg hover:bg-[#DBEAFE] transition-colors whitespace-nowrap"
+              >
+                <MapIcon className="h-3.5 w-3.5" />
+                <span>Live Map</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onExportAllocation}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#0B1E3D] bg-white border border-[#CBD5E1] rounded-lg hover:bg-[#F8FAFC] hover:border-[#94A3B8] transition-colors whitespace-nowrap"
+            >
+              <Download className="h-3.5 w-3.5 text-slate-500" />
+              <span>Export CSV</span>
+            </button>
+          </div>
         </header>
 
-        <main
-          key={activeScreen}
-          className="fp-screen-enter flex-1 px-4 sm:px-6 lg:px-8 py-6 lg:py-8 max-w-[1320px] w-full mx-auto"
-        >
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 lg:py-8 max-w-[1320px] w-full mx-auto space-y-5">
+          {topAlert && (
+            <div
+              role="alert"
+              className={`rounded-xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_1px_2px_rgba(11,30,61,0.04)] ${
+                topAlert.severity === 'critical'
+                  ? 'bg-[#FEF2F2] border-[#FECACA] text-[#7F1D1D]'
+                  : 'bg-[#FFFBEB] border-[#FDE68A] text-[#78350F]'
+              }`}
+            >
+              <div className="flex items-start gap-2.5 min-w-0">
+                {topAlert.severity === 'critical' ? (
+                  <AlertCircle className="h-4 w-4 text-[#DC2626] shrink-0 mt-0.5" />
+                ) : (
+                  <AlertTriangle className="h-4 w-4 text-[#D97706] shrink-0 mt-0.5" />
+                )}
+                <div className="text-xs leading-relaxed min-w-0">
+                  <span className="font-bold">{topAlert.title}: </span>
+                  <span className={topAlert.severity === 'critical' ? 'text-[#991B1B]' : 'text-[#92400E]'}>
+                    {topAlert.message}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                {activeAlerts.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setAlertsOpen(true)}
+                    className={`px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border transition-colors whitespace-nowrap ${
+                      topAlert.severity === 'critical'
+                        ? 'border-[#FCA5A5] text-[#991B1B] bg-white/70 hover:bg-white'
+                        : 'border-[#FCD34D] text-[#92400E] bg-white/70 hover:bg-white'
+                    }`}
+                  >
+                    +{activeAlerts.length - 1} more
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleNav(topAlert.targetScreen)}
+                  className={`px-3 py-1.5 text-[11px] font-semibold rounded-lg text-white transition-colors whitespace-nowrap ${
+                    topAlert.severity === 'critical'
+                      ? 'bg-[#DC2626] hover:bg-[#B91C1C]'
+                      : 'bg-[#D97706] hover:bg-[#B45309]'
+                  }`}
+                >
+                  {topAlert.actionLabel}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDismissAlert(topAlert.id)}
+                  className={`p-1 rounded-md transition-colors ${
+                    topAlert.severity === 'critical'
+                      ? 'text-[#B91C1C]/70 hover:text-[#7F1D1D] hover:bg-[#FEE2E2]'
+                      : 'text-[#B45309]/70 hover:text-[#78350F] hover:bg-[#FEF3C7]'
+                  }`}
+                  aria-label="Dismiss alert"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
           {children}
         </main>
       </div>

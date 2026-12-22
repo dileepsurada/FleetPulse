@@ -6,7 +6,8 @@ export type ScreenId =
   | 'network'
   | 'optimizer'
   | 'simulator'
-  | 'analytics';
+  | 'analytics'
+  | 'manage';
 
 export type ForecastModelType = 'baseline' | 'ridge' | 'forest' | 'gbdt';
 

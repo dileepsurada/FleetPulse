@@ -11,11 +11,20 @@ import { NetworkScreen } from './components/NetworkScreen';
 import { OptimizerScreen } from './components/OptimizerScreen';
 import { SimulatorScreen } from './components/SimulatorScreen';
 import { AnalyticsScreen } from './components/AnalyticsScreen';
-import { DEFAULT_SCENARIO, generateSyntheticDemand, ROUTE_MAP } from './data/networkData';
+import { ManageNetworkScreen } from './components/ManageNetworkScreen';
+import {
+  BUS_ROUTES,
+  BUS_STOPS,
+  DEFAULT_SCENARIO,
+  generateSyntheticDemand,
+} from './data/networkData';
+import { computeOperationalAlerts } from './lib/alerts';
 import { downloadTextFile } from './lib/csvParser';
 import { runDemandForecasting } from './lib/forecaster';
 import { runFleetOptimization } from './lib/optimizer';
 import {
+  BusRoute,
+  BusStop,
   CsvImportReport,
   DemandRecord,
   ForecastModelType,
@@ -24,14 +33,58 @@ import {
 } from './types/transit';
 
 const SAVED_SCENARIOS_KEY = 'fleetpulse_saved_scenarios_v2';
+const CUSTOM_NETWORK_KEY = 'fleetpulse_custom_network_v1';
+
+interface StoredNetwork {
+  stops: BusStop[];
+  routes: BusRoute[];
+}
+
+function loadStoredNetwork(): StoredNetwork {
+  try {
+    const raw = localStorage.getItem(CUSTOM_NETWORK_KEY);
+    if (!raw) return { stops: BUS_STOPS, routes: BUS_ROUTES };
+    const parsed = JSON.parse(raw) as Partial<StoredNetwork>;
+    if (
+      Array.isArray(parsed.stops) &&
+      parsed.stops.length >= 2 &&
+      Array.isArray(parsed.routes) &&
+      parsed.routes.length >= 1
+    ) {
+      return { stops: parsed.stops, routes: parsed.routes };
+    }
+  } catch {
+    // fallback to defaults
+  }
+  return { stops: BUS_STOPS, routes: BUS_ROUTES };
+}
 
 export default function App() {
   const [activeScreen, setActiveScreen] = useState<ScreenId>('overview');
   const [selectedModel, setSelectedModel] = useState<ForecastModelType>('ridge');
   const [scenario, setScenario] = useState<ScenarioConfig>(DEFAULT_SCENARIO);
+  const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState(false);
+  const [dismissedAlertIds, setDismissedAlertIds] = useState<Record<string, boolean>>({});
 
-  // Synthetic 56-day dataset generated deterministically on startup
-  const syntheticRecords = useMemo(() => generateSyntheticDemand(56, 20261222), []);
+  useEffect(() => {
+    const handleQuotaExceeded = () => setGmpQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', handleQuotaExceeded);
+    return () => window.removeEventListener('gmp-quota-exceeded', handleQuotaExceeded);
+  }, []);
+
+  const [network, setNetwork] = useState<StoredNetwork>(loadStoredNetwork);
+  const { stops, routes } = network;
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CUSTOM_NETWORK_KEY, JSON.stringify(network));
+    } catch {
+      // ignore storage quota failures
+    }
+  }, [network]);
+
+  // Synthetic 56-day dataset generated deterministically for the active routes
+  const syntheticRecords = useMemo(() => generateSyntheticDemand(56, 20261222, routes), [routes]);
   const [uploadedRecords, setUploadedRecords] = useState<DemandRecord[] | null>(null);
   const [importReport, setImportReport] = useState<CsvImportReport | null>(null);
 
@@ -57,19 +110,84 @@ export default function App() {
   const activeRecords = uploadedRecords ?? syntheticRecords;
   const datasetSourceLabel = importReport
     ? `CSV: ${importReport.fileName}`
-    : 'Synthetic 56-day dataset · 5 routes';
+    : `Synthetic 56-day dataset · ${routes.length} route${routes.length === 1 ? '' : 's'}`;
 
-  // Run genuine chronological forecasting whenever data, model, or weekday/weekend target changes
+  // Run genuine chronological forecasting whenever data, model, routes, or weekday/weekend target changes
   const forecast = useMemo(
-    () => runDemandForecasting(activeRecords, selectedModel, scenario.targetDayType),
-    [activeRecords, selectedModel, scenario.targetDayType]
+    () => runDemandForecasting(activeRecords, selectedModel, scenario.targetDayType, routes),
+    [activeRecords, selectedModel, scenario.targetDayType, routes]
   );
 
   // Run constrained baseline vs optimized fleet allocation + discrete-event queue simulation
   const comparison = useMemo(
-    () => runFleetOptimization(forecast.futureForecasts, scenario),
-    [forecast.futureForecasts, scenario]
+    () => runFleetOptimization(forecast.futureForecasts, scenario, routes),
+    [forecast.futureForecasts, scenario, routes]
   );
+
+  const alerts = useMemo(
+    () => computeOperationalAlerts(scenario, comparison, routes),
+    [scenario, comparison, routes]
+  );
+
+  const handleDismissAlert = (id: string) => {
+    setDismissedAlertIds((prev) => ({ ...prev, [id]: true }));
+  };
+
+  const handleResetDismissedAlerts = () => {
+    setDismissedAlertIds({});
+  };
+
+  const handleSaveStop = (stop: BusStop, isNew: boolean) => {
+    setNetwork((prev) => ({
+      ...prev,
+      stops: isNew
+        ? [...prev.stops, stop]
+        : prev.stops.map((s) => (s.id === stop.id ? stop : s)),
+    }));
+  };
+
+  const handleDeleteStop = (stopId: string) => {
+    setNetwork((prev) => ({
+      stops: prev.stops.filter((s) => s.id !== stopId),
+      routes: prev.routes.map((r) => ({
+        ...r,
+        stopIds: r.stopIds.filter((id) => id !== stopId),
+      })),
+    }));
+  };
+
+  const handleSaveRoute = (route: BusRoute, isNew: boolean) => {
+    setNetwork((prev) => ({
+      ...prev,
+      routes: isNew
+        ? [...prev.routes, route]
+        : prev.routes.map((r) => (r.id === route.id ? route : r)),
+    }));
+  };
+
+  const handleDeleteRoute = (routeId: string) => {
+    setNetwork((prev) => ({
+      ...prev,
+      routes: prev.routes.filter((r) => r.id !== routeId),
+    }));
+    setScenario((prev) => {
+      const nextMults = { ...prev.routeDemandMultipliers };
+      delete nextMults[routeId];
+      return {
+        ...prev,
+        disabledRouteIds: prev.disabledRouteIds.filter((id) => id !== routeId),
+        routeDemandMultipliers: nextMults,
+      };
+    });
+  };
+
+  const handleResetNetwork = () => {
+    setNetwork({ stops: BUS_STOPS, routes: BUS_ROUTES });
+    setScenario((prev) => ({
+      ...prev,
+      disabledRouteIds: prev.disabledRouteIds.filter((id) => BUS_ROUTES.some((r) => r.id === id)),
+    }));
+  };
 
   const handleUploadRecords = (records: DemandRecord[], report: CsvImportReport) => {
     setUploadedRecords(records);
@@ -120,14 +238,14 @@ export default function App() {
       'Optimized Wait (min)',
       'Unmet Riders',
       'Repositioned In',
-      'Est Cost ($)',
+      'Est Cost (INR)',
     ].join(',');
 
     const lines = comparison.optimized.allocations.map((opt) => {
       const base = comparison.baseline.allocations.find(
         (a) => a.routeId === opt.routeId && a.timeWindow === opt.timeWindow
       );
-      const routeName = ROUTE_MAP[opt.routeId]?.name ?? opt.routeId;
+      const routeName = routes.find((r) => r.id === opt.routeId)?.name ?? opt.routeId;
       return [
         opt.timeWindow,
         opt.routeId,
@@ -155,15 +273,37 @@ export default function App() {
   };
 
   return (
-    <LayoutShell
-      activeScreen={activeScreen}
-      onSelectScreen={setActiveScreen}
-      scenario={scenario}
-      datasetSourceLabel={datasetSourceLabel}
-      onExportAllocation={handleExportAllocation}
-    >
+    <>
+      {gmpQuotaExceeded && (
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+          <span>
+            Google Maps Platform quota reached. If you are the app owner, visit{' '}
+            <a
+              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-semibold text-amber-950 hover:text-amber-800"
+            >
+              maps developer site
+            </a>{' '}
+            for instructions to update your account.
+          </span>
+        </div>
+      )}
+      <LayoutShell
+        activeScreen={activeScreen}
+        onSelectScreen={setActiveScreen}
+        scenario={scenario}
+        datasetSourceLabel={datasetSourceLabel}
+        onExportAllocation={handleExportAllocation}
+        alerts={alerts}
+        dismissedAlertIds={dismissedAlertIds}
+        onDismissAlert={handleDismissAlert}
+        onResetDismissedAlerts={handleResetDismissedAlerts}
+      >
       {activeScreen === 'overview' && (
         <OverviewScreen
+          routes={routes}
           scenario={scenario}
           forecast={forecast}
           comparison={comparison}
@@ -172,6 +312,7 @@ export default function App() {
       )}
       {activeScreen === 'forecast' && (
         <ForecastScreen
+          routes={routes}
           records={activeRecords}
           forecast={forecast}
           selectedModel={selectedModel}
@@ -183,16 +324,19 @@ export default function App() {
       )}
       {activeScreen === 'network' && (
         <NetworkScreen
+          stops={stops}
+          routes={routes}
           scenario={scenario}
           comparison={comparison}
           onToggleRouteDisabled={handleToggleRouteDisabled}
         />
       )}
       {activeScreen === 'optimizer' && (
-        <OptimizerScreen scenario={scenario} forecast={forecast} comparison={comparison} />
+        <OptimizerScreen routes={routes} scenario={scenario} forecast={forecast} comparison={comparison} />
       )}
       {activeScreen === 'simulator' && (
         <SimulatorScreen
+          routes={routes}
           scenario={scenario}
           onUpdateScenario={setScenario}
           comparison={comparison}
@@ -205,6 +349,19 @@ export default function App() {
       {activeScreen === 'analytics' && (
         <AnalyticsScreen scenario={scenario} forecast={forecast} comparison={comparison} />
       )}
-    </LayoutShell>
+      {activeScreen === 'manage' && (
+        <ManageNetworkScreen
+          stops={stops}
+          routes={routes}
+          onSaveStop={handleSaveStop}
+          onDeleteStop={handleDeleteStop}
+          onSaveRoute={handleSaveRoute}
+          onDeleteRoute={handleDeleteRoute}
+          onResetDefaults={handleResetNetwork}
+          onNavigate={setActiveScreen}
+        />
+      )}
+      </LayoutShell>
+    </>
   );
 }

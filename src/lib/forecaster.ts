@@ -1,5 +1,6 @@
 import { BUS_ROUTES, TIME_WINDOWS } from '../data/networkData';
 import {
+  BusRoute,
   DemandRecord,
   ForecastModelType,
   ForecastOutput,
@@ -252,7 +253,8 @@ function predictTree(node: TreeNode, x: number[]): number {
 export function runDemandForecasting(
   records: DemandRecord[],
   selectedModel: ForecastModelType,
-  targetDayType: 'weekday' | 'weekend'
+  targetDayType: 'weekday' | 'weekend',
+  routes: BusRoute[] = BUS_ROUTES
 ): ForecastOutput {
   const sorted = [...records].sort((a, b) => a.date.localeCompare(b.date));
   const uniqueDates = Array.from(new Set(sorted.map((r) => r.date))).sort();
@@ -444,7 +446,7 @@ export function runDemandForecasting(
   const futureDateIdx = totalDays + daysAhead - 1;
 
   const futureForecasts: Record<string, Record<TimeWindowId, number>> = {};
-  for (const route of BUS_ROUTES) {
+  for (const route of routes) {
     futureForecasts[route.id] = {
       morning: 0,
       afternoon: 0,
